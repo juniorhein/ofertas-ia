@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Júnior Heinrichs — IA para agências e empresas</title>
+  <meta name="description" content="Duas ofertas com vaga em dezembro: atendente de IA no WhatsApp white-label para agências (R$ 1.500, 72h) e sprint de automação com IA (R$ 2.500, entrega até 12/12). Pagamento via Pix.">
+  <meta name="author" content="Júnior Heinrichs">
+  <meta property="og:title" content="Júnior Heinrichs — IA para agências e empresas">
+  <meta property="og:description" content="White-label para agências e sprint de IA com entrega até 12/12. Pagamento via Pix.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="./demo/poster.jpg">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%23141714'/><text x='32' y='44' text-anchor='middle' font-size='36' font-family='Georgia,serif' fill='%23E8F3EC'>J</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #141714;
+      --muted: #5b645e;
+      --line: #d8ddd8;
+      --paper: #f6f3ec;
+      --card: #fffdf8;
+      --green: #0c6b45;
+      --green-deep: #085336;
+      --green-soft: #e3f3ea;
+      --whatsapp: #128c4b;
+      --shadow: 0 20px 50px rgba(20, 23, 20, .08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Instrument Sans", system-ui, sans-serif;
+      font-size: 17px;
+      line-height: 1.55;
+      letter-spacing: -0.011em;
+    }
+    a { color: inherit; }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+    header.top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 0 18px; border-bottom: 1px solid var(--line);
+    }
+    .brand { font-weight: 600; letter-spacing: -0.03em; font-size: 15px; }
+    .brand span { color: var(--muted); font-weight: 400; }
+    nav { display: flex; gap: 22px; font-size: 14px; }
+    nav a { text-decoration: none; color: var(--muted); }
+    nav a:hover { color: var(--ink); }
+    .hero { padding: 72px 0 36px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--green);
+    }
+    .hero h1 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(40px, 7vw, 84px);
+      line-height: .95;
+      letter-spacing: -0.03em;
+      margin: 16px 0 22px;
+      max-width: 16ch;
+    }
+    .hero p.lead {
+      max-width: 38em; color: var(--muted); font-size: 19px; margin: 0 0 28px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      text-decoration: none; border-radius: 999px; padding: 13px 20px;
+      font-weight: 600; font-size: 15px; border: 1px solid transparent;
+      transition: transform .15s ease, background .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-wa { background: var(--whatsapp); color: #fff; }
+    .btn-wa:hover { background: #0e7a40; }
+    .btn-ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+    .btn-ghost:hover { background: #fff; }
+    .grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding: 12px 0 64px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 32px 32px 28px;
+      box-shadow: var(--shadow);
+      display: flex; flex-direction: column;
+    }
+    .card .tag {
+      font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--green);
+    }
+    .card h2 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(30px, 4vw, 42px);
+      font-weight: 400; letter-spacing: -0.03em;
+      margin: 10px 0 8px; line-height: 1.05;
+    }
+    .price {
+      font-size: 28px; font-weight: 700; letter-spacing: -0.04em; margin: 8px 0 4px;
+    }
+    .price small { font-size: 15px; font-weight: 500; color: var(--muted); }
+    .card ul { margin: 16px 0 24px; padding: 0; list-style: none; }
+    .card li {
+      position: relative; padding: 8px 0 8px 26px; color: #2a312d;
+      border-top: 1px solid var(--line);
+    }
+    .card li:before {
+      content: ""; position: absolute; left: 0; top: 16px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--green-soft); box-shadow: inset 0 0 0 3px var(--green);
+    }
+    .card .btn { align-self: flex-start; margin-top: auto; }
+    .section { padding: 20px 0 72px; }
+    .section h2 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 400; letter-spacing: -0.03em;
+      margin: 0 0 12px;
+    }
+    .section .intro { color: var(--muted); max-width: 40em; margin: 0 0 28px; }
+    .demo-frame {
+      background: #111;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+    .demo-frame video { display: block; width: 100%; max-height: 720px; margin: 0 auto; background: #0d1611; }
+    .demo-meta { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 14px; color: var(--muted); font-size: 14px; }
+    .demo-meta a { color: var(--green-deep); font-weight: 600; text-decoration: none; }
+    .pay {
+      display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; align-items: start;
+    }
+    .pay-box {
+      background: var(--ink); color: #eef6f0;
+      border-radius: 24px; padding: 32px;
+    }
+    .pay-box h3 { margin: 0 0 10px; font-size: 22px; letter-spacing: -0.03em; }
+    .pay-box p { color: #c3d0c8; margin: 0; }
+    .about { color: var(--muted); max-width: 38em; }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 48px;
+      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      color: var(--muted); font-size: 14px;
+    }
+    @media (max-width: 820px) {
+      .grid, .pay { grid-template-columns: 1fr; }
+      .hero { padding-top: 44px; }
+      nav { display: none; }
+      .card { padding: 26px 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">Júnior Heinrichs <span>— IA aplicada</span></div>
+      <nav>
+        <a href="#agencias">Para agências</a>
+        <a href="#sprint">Sprint</a>
+        <a href="#demo">Demo</a>
+        <a href="#pagamento">Pagamento</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">Vagas em dezembro · entrega rápida</p>
+      <h1>IA que entra no seu negócio esta semana.</h1>
+      <p class="lead">Eu construo produtos e automações com IA. Tem duas ofertas abertas agora: um atendente de WhatsApp white-label para agências e um sprint de 1 automação, com entrega até 12/12. O trabalho começa quando o Pix cair.</p>
+      <div class="hero-actions">
+        <a class="btn btn-wa" href="https://wa.me/5541989043243?text=Oi%20J%C3%BAnior%2C%20vi%20sua%20p%C3%A1gina%20e%20quero%20falar%20da%20oferta%20white-label%20para%20ag%C3%AAncias.">Quero para a minha agência</a>
+        <a class="btn btn-ghost" href="https://wa.me/5541989043243?text=Oi%20J%C3%BAnior%2C%20vi%20sua%20p%C3%A1gina%20e%20quero%20conversar%20sobre%20o%20Sprint%20de%20IA%20com%20entrega%20at%C3%A9%2012%2F12.">Quero o sprint até 12/12</a>
+      </div>
+    </section>
+
+    <div class="grid">
+      <article class="card" id="agencias">
+        <p class="tag">Para agências</p>
+        <h2>White-label: eu implanto, vocês revendem.</h2>
+        <p class="price">R$ 1.500 <small>por cliente · pronto em 72h</small></p>
+        <ul>
+          <li>Atendente de IA no WhatsApp com a marca de vocês: responde, tira dúvida, agenda e passa para o time quando esquentar.</li>
+          <li>Vocês cobram o valor que quiserem. Eu fico nos bastidores, como braço técnico.</li>
+          <li>Primeiro job de dezembro: 100% no Pix para entrar na fila e começar na hora.</li>
+        </ul>
+        <a class="btn btn-wa" href="https://wa.me/5541989043243?text=Oi%20J%C3%BAnior%2C%20vi%20a%20oferta%20white-label%20na%20sua%20p%C3%A1gina.%20Quero%20oferecer%20atendente%20de%20IA%20no%20WhatsApp%20para%20os%20clientes%20da%20minha%20ag%C3%AAncia.">Falar no WhatsApp</a>
+      </article>
+
+      <article class="card" id="sprint">
+        <p class="tag">Para empresas</p>
+        <h2>Sprint de IA de fim de ano.</h2>
+        <p class="price">R$ 2.500 <small>entrega até 12/12 · 100% no Pix</small></p>
+        <ul>
+          <li>1 automação ou agente de IA rodando na operação: atendimento, propostas, relatórios ou follow-up.</li>
+          <li>Escopo fechado, prazo fechado. Sem mensalidade escondida neste pacote.</li>
+          <li>O trabalho começa no mesmo dia do Pix e a entrega entra até 12 de dezembro.</li>
+        </ul>
+        <a class="btn btn-wa" href="https://wa.me/5541989043243?text=Oi%20J%C3%BAnior%2C%20vi%20o%20Sprint%20de%20IA%20na%20sua%20p%C3%A1gina.%20Quero%20conversar%20sobre%20uma%20automa%C3%A7%C3%A3o%20com%20entrega%20at%C3%A9%2012%2F12.">Falar no WhatsApp</a>
+      </article>
+    </div>
+
+    <section class="section" id="demo">
+      <h2>O atendente, na prática.</h2>
+      <p class="intro">Demonstração fictícia com a Clínica Bella Pele. Em cerca de um minuto, o atendente responde à noite, retoma um orçamento parado e pede avaliação no Google.</p>
+      <div class="demo-frame">
+        <video controls playsinline preload="metadata" poster="./demo/poster.jpg" title="Demonstração do atendente de IA no WhatsApp">
+          <source src="./demo/atendente.mp4" type="video/mp4">
+        </video>
+      </div>
+      <p class="demo-meta">
+        <span>Exemplo ilustrativo. Conversas, valores e horários são fictícios.</span>
+        <a href="./demo/index.html">Abrir a demo interativa</a>
+      </p>
+    </section>
+
+    <section class="section" id="pagamento">
+      <div class="pay">
+        <div>
+          <h2>Como funciona o Pix.</h2>
+          <p class="intro">Não tem link automático de pagamento nesta página. A gente alinha o escopo no WhatsApp, eu te envio a proposta com a chave Pix, e o trabalho só começa quando o pagamento cair. Simples assim.</p>
+          <p class="about">Eu construo produtos e automações com IA no dia a dia. Já entreguei uma plataforma de cursos em cerca de uma semana e faço estratégia com IA para empresas. Cada projeto entra com prazo fechado — e nome na porta é o meu: Júnior Heinrichs.</p>
+        </div>
+        <div class="pay-box">
+          <h3>Depois do “vamos nessa”</h3>
+          <p>1. Você me chama no WhatsApp.<br>2. Fechamos o que entra no job.<br>3. Eu mando a proposta com o Pix.<br>4. O Pix cai, eu começo.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>© 2026 Júnior Heinrichs. Ofertas avulsas de dezembro.</div>
+      <div>Curitiba · WhatsApp <a href="https://wa.me/5541989043243">(41) 98904-3243</a></div>
+    </footer>
+  </div>
+</body>
+</html>

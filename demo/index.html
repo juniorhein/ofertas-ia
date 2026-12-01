@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Seu WhatsApp trabalhando por você — demonstração</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#153e32;background:#e9efeb;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;overflow:hidden}button{font:inherit;cursor:pointer}button:focus-visible{outline:4px solid #178963;outline-offset:8px}
+.stage{width:1080px;height:1920px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--scale,1));transform-origin:center;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#d1e5d6 0,transparent 58%),#e9efeb}
+.intro{position:absolute;top:87px;left:88px;right:88px;text-align:center}.eyebrow{font-size:29px;letter-spacing:-.5px;margin:0 0 26px;color:#486558;font-weight:500}.eyebrow svg{width:29px;height:29px;vertical-align:-5px;margin-right:10px}
+h1{font-size:69px;line-height:1.07;letter-spacing:-3px;font-weight:740;margin:0;min-height:150px;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+.scenes{display:flex;justify-content:center;gap:14px;margin:26px auto 0;width:360px}.scene-tab{height:7px;flex:1;padding:0;border:0;border-radius:10px;background:#c7d6cd;position:relative}.scene-tab:after{content:"";position:absolute;inset:-13px 0}.scene-tab.active{background:#247a55}.scene-tab span{display:block;background:#124e37;height:100%;width:var(--progress,0%);border-radius:10px}
+.phone{position:absolute;left:134px;top:383px;width:812px;height:1244px;border:10px solid #20332b;border-radius:65px;background:#f7f8fa;overflow:hidden;box-shadow:0 30px 75px #244b3225,0 0 0 2px #ffffffb3,inset 0 0 0 2px #e1e6e2;display:flex;flex-direction:column}
+.statusbar{height:68px;min-height:68px;padding:24px 38px 10px;display:flex;align-items:center;justify-content:space-between;background:#fff;color:#142c22;font-size:24px;font-weight:650}.statusicons{display:flex;align-items:center;gap:12px}.statusicons svg{height:22px;width:27px}.battery{width:36px;height:18px;border:2px solid currentColor;border-radius:5px;padding:2px;position:relative}.battery:before{content:"";display:block;width:88%;height:100%;background:currentColor;border-radius:2px}.battery:after{content:"";position:absolute;right:-5px;top:4px;width:3px;height:7px;border-radius:2px;background:currentColor}
+.chat-header{height:114px;min-height:114px;display:flex;align-items:center;gap:17px;background:white;padding:12px 26px 18px 21px;border-bottom:1px solid #e3e8e3;color:#142c22;z-index:1}.icon{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.back{width:31px;color:#198d5a}.avatar{width:68px;height:68px;min-width:68px;background:#d9e6dc;color:#536f55;border:3px solid #f0f4ed;border-radius:50%;display:grid;place-items:center;font-size:27px;font-weight:500;letter-spacing:-2px}.contact{flex:1;min-width:0}.contact h2{font-size:31px;letter-spacing:-.8px;margin:0 0 5px;font-weight:650}.contact p{font-size:22px;margin:0;color:#718076;min-height:28px}.contact p.typing{color:#168359}.chat-header>.icon{margin-left:7px;color:#198d5a}
+.chat{flex:1;position:relative;overflow:hidden;background:#efeae2}.wallpaper{position:absolute;width:100%;height:100%;opacity:.12;color:#718371;pointer-events:none}.messages{position:relative;padding:24px 29px 20px;display:flex;flex-direction:column;gap:11px;height:100%;overflow:hidden}.day{align-self:center;background:#fffcf6e8;border-radius:9px;padding:8px 20px;font-size:21px;color:#68766d;box-shadow:0 1px 1px #0000000b;margin:0 0 7px;flex:none}.day.separator{margin:4px 0;font-size:20px}
+.bubble{position:relative;max-width:88%;padding:14px 20px 9px;border-radius:15px;box-shadow:0 2px 2px #10241813;font-size:31px;line-height:1.28;color:#17251f;flex:none;white-space:pre-line;overflow-wrap:break-word;animation:appear .25s ease-out}.bubble.in{align-self:flex-start;background:#fff;border-top-left-radius:4px}.bubble.out{align-self:flex-end;background:#d9fdd3;border-top-right-radius:4px}.bubble.in:before{content:"";position:absolute;top:0;left:-10px;border-top:13px solid #fff;border-left:11px solid transparent}.bubble.out:before{content:"";position:absolute;top:0;right:-10px;border-top:13px solid #d9fdd3;border-right:11px solid transparent}.sender{font-size:22px;color:#208451;font-weight:650;display:block;margin-bottom:7px}.meta{display:flex;gap:8px;justify-content:flex-end;align-items:center;color:#78847b;font-size:19px;line-height:1;margin-top:7px;white-space:nowrap}.checks{width:30px;height:20px;fill:none;stroke:#4ab4df;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.link{color:#1787b7;overflow-wrap:anywhere}.stars{color:#e7aa20;font-size:35px;letter-spacing:3px}
+.typing-bubble{align-self:flex-start;background:white;border-radius:12px;padding:19px 25px;display:flex;gap:9px;margin-top:2px;box-shadow:0 1px 2px #0001}.typing-bubble i{height:10px;width:10px;border-radius:50%;background:#82958b;animation:pulse 1s ease-in-out infinite}.typing-bubble i:nth-child(2){animation-delay:.14s}.typing-bubble i:nth-child(3){animation-delay:.28s}
+.composer{height:97px;min-height:97px;background:#f4f4f1;display:flex;align-items:center;gap:17px;padding:13px 22px;color:#7d8a80}.input{display:flex;align-items:center;gap:17px;background:white;border:1px solid #e3e6df;border-radius:33px;height:64px;flex:1;padding:0 20px;font-size:27px;color:#919a93}.input span{flex:1}.mic{background:#198a5c;color:white;border-radius:50%;height:61px;width:61px;padding:15px}.home{height:23px;min-height:23px;background:#f4f4f1;display:flex;justify-content:center;padding:6px}.home:after{content:"";height:5px;width:240px;background:#142c22;border-radius:5px}
+.takeaway{position:absolute;top:1672px;left:60px;right:60px;text-align:center}.outcome{font-size:36px;font-weight:650;letter-spacing:-1px;margin:0 0 13px;min-height:44px}.outcome svg{width:30px;height:30px;vertical-align:-4px;color:#218052;margin-right:10px}.cta{font-size:30px;color:#536b5b;margin:0}.footer{position:absolute;bottom:49px;left:50px;right:50px;text-align:center;font-size:21px;color:#657a6b;line-height:1.5}.controls{position:absolute;right:32px;bottom:27px;display:flex;gap:6px}.controls button{width:44px;height:44px;border:0;border-radius:50%;color:#365844;background:transparent;opacity:.65;font-size:23px}.controls button:hover{background:#d6e3da;opacity:1}.capture .controls{display:none}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes pulse{0%,70%,100%{opacity:.4;transform:translateY(0)}35%{opacity:1;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m7 12 3.3 3.3L17 8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="doublecheck" viewBox="0 0 28 18"><path d="m2 9 4 4L17 2M12 11l2 2L25 2"/></symbol>
+<symbol id="chat-icon" viewBox="0 0 24 24"><path d="M20.5 11.5a9 9 0 0 1-13.2 8L3 21l1.3-4.3a9 9 0 1 1 16.2-5.2Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h8M8 12h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+</defs></svg>
+<main class="stage" aria-label="Demonstração de atendimento automático no WhatsApp">
+ <header class="intro"><p class="eyebrow"><svg aria-hidden="true"><use href="#chat-icon"/></svg>Seu WhatsApp trabalhando por você</p><h1 id="caption"></h1><nav class="scenes" aria-label="Escolher cena"><button class="scene-tab" aria-label="Cena 1: atendimento à noite"><span></span></button><button class="scene-tab" aria-label="Cena 2: retorno do orçamento"><span></span></button><button class="scene-tab" aria-label="Cena 3: avaliação no Google"><span></span></button></nav></header>
+ <section class="phone" aria-label="Conversa ilustrativa com a Clínica Bella Pele">
+  <div class="statusbar" aria-hidden="true"><span id="clock">23:12</span><div class="statusicons"><svg viewBox="0 0 24 20" fill="currentColor"><rect x="0" y="13" width="4" height="7" rx="1"/><rect x="6" y="9" width="4" height="11" rx="1"/><rect x="12" y="5" width="4" height="15" rx="1"/><rect x="18" y="1" width="4" height="19" rx="1"/></svg><svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 5q10-8 20 0M6 10q6-5 12 0m-8 5q2-2 4 0"/></svg><div class="battery"></div></div></div>
+  <header class="chat-header"><svg class="icon back" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><div class="avatar" aria-hidden="true">BP</div><div class="contact"><h2>Clínica Bella Pele</h2><p id="presence">Atendente virtual • online</p></div><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 10 6-3v10l-6-3"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 4 4C1 8 14 23 19 20l2-3-5-4-2 2q-4-2-5-5l2-2Z"/></svg></header>
+  <div class="chat"><svg class="wallpaper" aria-hidden="true"><defs><pattern id="wall" width="185" height="200" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M24 28c-15-17-29 8 0 23 29-15 15-40 0-23ZM108 29h24v23h-24zM132 34c17-4 16 17 0 13M108 58h25M60 121q-17-26 3-35 19 10-3 35Zm0 0 13 18M63 119q22-16 28 1-10 18-28-1ZM129 155q0-19 20-19t20 19q0 19-20 19h-11l-9 8v-20M142 151h15M141 159h12M19 166l5 9 10-1-7 8 2 10-9-5-9 5 2-10-7-8 10 1Z"/><circle cx="78" cy="43" r="3"/><circle cx="119" cy="99" r="3"/><path d="m154 86 6 6m-6 0 6-6M23 93l5 5m-5 0 5-5"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#wall)"/></svg><div id="messages" class="messages" role="log" aria-live="off"></div></div>
+  <div class="composer" aria-hidden="true"><div class="input"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 5 8 0M8 8h.01M16 8h.01"/></svg><span>Mensagem</span><svg class="icon" viewBox="0 0 24 24"><path d="m8 13 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7L13 2M7 14l8-8"/></svg><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></div><svg class="icon mic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3"/></svg></div><div class="home" aria-hidden="true"></div>
+ </section>
+ <section class="takeaway"><p class="outcome" id="outcome"></p><p class="cta">Imagine esse atendimento no seu negócio.</p></section>
+ <footer class="footer">Demonstração fictícia • Clínica Bella Pele é um exemplo.<br>Conversas, valores, horários e link ilustrativos.</footer>
+ <div class="controls"><button id="pause" aria-label="Pausar demonstração" title="Pausar / continuar">Ⅱ</button><button id="restart" aria-label="Reiniciar demonstração" title="Reiniciar">↻</button></div>
+</main>
+<script>
+'use strict';
+const scenes=[
+ {title:'Responde na hora, até 23h',clock:'23:12',day:'Hoje',benefit:'Da primeira dúvida ao horário marcado.',result:'Agendamento confirmado. Mesmo à noite.',messages:[
+  {at:600,side:'out',time:'23:12',text:'Oi! Quanto custa a limpeza de pele? Tem horário amanhã?'},
+  {at:2900,side:'in',time:'23:12',sender:true,text:'Oi, Ana! Sou a assistente virtual da Bella Pele 😊\nA limpeza de pele custa R$ 180.'},
+  {at:6200,side:'in',time:'23:12',text:'Amanhã temos 10h ou 15h. Qual fica melhor pra você?'},
+  {at:9700,side:'out',time:'23:13',text:'Às 15h, por favor!'},
+  {at:11900,side:'in',time:'23:13',text:'Pronto, Ana! Agendado para amanhã, às 15h. Te esperamos 💚'}]},
+ {title:'Recupera quem sumiu',clock:'10:00',day:'Há 2 dias',benefit:'O orçamento não fica esquecido.',result:'A conversa voltou. E virou agendamento.',messages:[
+  {at:0,side:'in',time:'14:20',sender:true,text:'Ana, a limpeza de pele fica R$ 180. Quer agendar?'},
+  {at:1200,type:'day',text:'Hoje'},
+  {at:3000,side:'in',time:'10:00',text:'Oi, Ana! Viu o orçamento? Se quiser, te ajudo a escolher um horário 😊'},
+  {at:6700,side:'out',time:'10:01',text:'Esqueci de responder 😅\nTem quinta à tarde?'},
+  {at:9200,side:'in',time:'10:01',text:'Temos às 14h. Posso agendar?'},
+  {at:11600,side:'out',time:'10:01',text:'Pode sim!'},
+  {at:13400,side:'in',time:'10:01',text:'Combinado! Quinta, às 14h 💚'}]},
+ {title:'Pede avaliação no Google',clock:'09:30',day:'Dia seguinte ao procedimento',benefit:'O cuidado continua depois da visita.',result:'Experiência boa, compartilhada no Google.',messages:[
+  {at:800,side:'in',time:'09:30',sender:true,text:'Bom dia, Ana! Como você se sentiu depois da limpeza de pele de ontem?'},
+  {at:4100,side:'out',time:'09:31',text:'Adorei! Fui muito bem atendida 💚'},
+  {at:7000,side:'in',time:'09:31',text:'Que bom! Pode contar sua experiência no Google? É rapidinho 😊'},
+  {at:9700,side:'in',time:'09:31',text:'Deixe sua avaliação por aqui:',link:'g.page/r/bella-pele-exemplo/review'},
+  {at:13300,side:'out',time:'09:32',text:'Pronto, avaliei com 5 estrelas!',stars:true}]}
+];
+const duration=18000,total=duration*scenes.length;
+const el=id=>document.getElementById(id),tabs=[...document.querySelectorAll('.scene-tab')];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let elapsed=0,anchor=performance.now(),playing=true,lastKey='',current=0,frame;
+const escape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function messageHTML(m){
+ if(m.type==='day')return '<div class="day separator">'+escape(m.text)+'</div>';
+ return '<div class="bubble '+m.side+'">'+(m.sender?'<span class="sender">Atendente virtual</span>':'')+escape(m.text)+(m.link?'<br><span class="link">'+escape(m.link)+'</span>':'')+(m.stars?'<br><span class="stars" aria-label="5 estrelas">★★★★★</span>':'')+'<span class="meta">'+m.time+(m.side==='out'?'<svg class="checks" aria-label="Mensagem lida"><use href="#doublecheck"/></svg>':'')+'</span></div>';
+}
+function render(ms){
+ ms=((ms%total)+total)%total;current=Math.floor(ms/duration);const local=ms%duration,s=scenes[current];
+ const t=reduced.matches?duration-1:local;
+ const visible=s.messages.filter(m=>m.at<=t),next=s.messages.find(m=>m.at>t);
+ const typing=!!(next&&next.side==='in'&&next.at-t<1500&&next.at-t>150);
+ const key=current+':'+visible.length+':'+typing;
+ if(key!==lastKey){
+  el('caption').textContent=s.title;el('clock').textContent=s.clock;
+  el('presence').textContent=typing?'digitando…':'Atendente virtual • online';el('presence').classList.toggle('typing',typing);
+  const done=visible.length===s.messages.length;
+  el('outcome').innerHTML=(done?'<svg aria-hidden="true"><use href="#check"/></svg>':'')+escape(done?s.result:s.benefit);
+  const container=el('messages');
+  // Append only new messages so existing bubbles never replay their entrance.
+  if(lastKey.split(':')[0]!==String(current)||visible.length<container.querySelectorAll('[data-message]').length){container.innerHTML='<div class="day">'+escape(s.day)+'</div>'}
+  container.querySelector('.typing-bubble')?.remove();
+  const existing=container.querySelectorAll('[data-message]').length;
+  visible.slice(existing).forEach(m=>{const template=document.createElement('template');template.innerHTML=messageHTML(m);const node=template.content.firstElementChild;node.dataset.message='true';container.appendChild(node)});
+  if(typing)container.insertAdjacentHTML('beforeend','<div class="typing-bubble" aria-label="Digitando"><i></i><i></i><i></i></div>');
+  lastKey=key;
+ }
+ tabs.forEach((tab,i)=>{tab.classList.toggle('active',i===current);tab.setAttribute('aria-current',i===current?'step':'false');tab.style.setProperty('--progress',i===current?(local/duration*100)+'%':'0%')});
+}
+function tick(now){if(playing)elapsed=now-anchor;render(elapsed);frame=requestAnimationFrame(tick)}
+function seek(ms){elapsed=ms;anchor=performance.now()-elapsed;lastKey='';el('messages').innerHTML='';render(elapsed)}
+function pause(){if(playing){elapsed=performance.now()-anchor;playing=false}else{anchor=performance.now()-elapsed;playing=true}el('pause').textContent=playing?'Ⅱ':'▶';el('pause').setAttribute('aria-label',playing?'Pausar demonstração':'Continuar demonstração')}
+tabs.forEach((tab,i)=>tab.addEventListener('click',()=>seek(i*duration)));
+el('pause').addEventListener('click',pause);el('restart').addEventListener('click',()=>seek(0));
+document.addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON')return;if(e.code==='Space'){e.preventDefault();pause()}if(e.key==='ArrowRight')seek((current+1)*duration);if(e.key==='ArrowLeft')seek(((current+2)%3)*duration)});
+function resize(){document.documentElement.style.setProperty('--scale',Math.min(innerWidth/1080,innerHeight/1920))}addEventListener('resize',resize);resize();
+if(new URLSearchParams(location.search).has('capture'))document.body.classList.add('capture');
+window.demo={duration:total,sceneDuration:duration,seek(ms){playing=false;seek(ms)},play(){anchor=performance.now()-elapsed;playing=true},state(){return{elapsed,scene:current,playing}},scenes};
+seek(0);frame=requestAnimationFrame(tick);
+</script>
+</body>
+</html>
