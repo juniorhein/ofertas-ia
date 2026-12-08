@@ -31,7 +31,7 @@ button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outl
 @keyframes appear{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes pulse{0%,70%,100%{opacity:.4;transform:translateY(0)}35%{opacity:1;transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:900px){.side{display:none}body{padding:0;gap:0}.phone{width:100%;height:100svh;height:100dvh;border:0;border-radius:0;box-shadow:none}.statusbar{display:none}}
-</style>
+.sys{align-self:center;background:#e3f1f7ef;border-radius:8px;padding:6px 12px;font-size:12.5px;color:#35616f;box-shadow:0 1px 1px #0000000d;margin:6px 0;max-width:90%;text-align:center;flex:none}</style>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -56,241 +56,982 @@ button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outl
 </main>
 <script>
 'use strict';
-// ---- Atendente virtual Neve Clara Refrigeração (roteiro, sem API externa) ----
-const EMPRESA='Neve Clara Refrigeração';
-const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+// ---- Atendente virtual Neve Clara Refrigeração (regras locais, sem API externa) ----
+'use strict';
+// =====================================================================
+//  Atendente virtual "Nina" — Neve Clara Refrigeração (empresa fictícia)
+//  Motor 100% local (sem API, sem chave): normalização + correção de
+//  digitação + múltiplas intenções + memória de dados (slots) + respostas
+//  variadas. Valores são EXEMPLOS de demonstração.
+// =====================================================================
+const EMPRESA='Neve Clara Refrigeração', BOT='Nina';
+
+// ---------------------------------------------------------------- texto
+const strip=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const SLANG={vc:'voce',vcs:'voces',vcss:'voces',ce:'voce',qto:'quanto',qnto:'quanto',qt:'quanto',qts:'quantos',pq:'porque',pk:'porque',tb:'tambem',tbm:'tambem',tmb:'tambem',tambm:'tambem',n:'nao',nn:'nao',naum:'nao',p:'pra',pr:'pra',q:'que',qm:'quem',qd:'quando',qdo:'quando',hj:'hoje',amn:'amanha',amh:'amanha',td:'tudo',tds:'todos',blz:'beleza',vlw:'valeu',vlws:'valeu',obg:'obrigado',obgd:'obrigado',obgda:'obrigado',obrigada:'obrigado',brigado:'obrigado',brigada:'obrigado',pf:'por favor',pfv:'por favor',pfvr:'por favor',mt:'muito',mto:'muito',msm:'mesmo',dps:'depois',hr:'hora',hrs:'horas',vlr:'valor',orc:'orcamento',sab:'sabado',sbd:'sabado',dom:'domingo',seg:'segunda',sex:'sexta',flw:'falou',eh:'e',ta:'esta',tao:'estao',to:'estou',tou:'estou',tava:'estava',cmg:'comigo',oq:'o que',oque:'o que',cm:'como',ngm:'ninguem',gelad:'geladeira',geladera:'geladeira',geladeria:'geladeira',refri:'geladeira',frizer:'freezer',freser:'freezer',friza:'freezer',frigo:'frigobar',ac:'arcondicionado',split:'arcondicionado',whats:'whatsapp',zap:'whatsapp',wpp:'whatsapp',ql:'qual',vo:'vou',cond:'condicionado',bom:'bom',blza:'beleza',tdb:'tudo bem',tdbm:'tudo bem',sdds:'saudade',ss:'sim',s:'sim',ok:'ok',okk:'ok',okey:'ok',okay:'ok'};
+const VOCAB='geladeira refrigerador freezer frigobar arcondicionado climatizador orcamento garantia horario horarios atendimento atendem atende funciona funcionam domingo sabado segunda quarta quinta sexta amanha manha tarde noite agendar agenda agendamento marcar visita tecnico tecnica preco valor valores custa custo cobram cobra limpeza limpar higienizacao higienizar instalacao instalar manutencao preventiva recarga conserto consertar consertam conserta consertos urgente urgencia emergencia pagamento cartao parcelado parcelar dinheiro obrigado atendente humano problema defeito vazando vazamento pingando barulho barulhento cheiro congelando gelando esquentando compressor brastemp consul electrolux samsung midea springer daikin panasonic fujitsu philco elgin carrier gelo disjuntor desarmando cheirando estragou quebrou funcionando restaurante mercado padaria camara balcao residencial comercial empresa condominio desconto endereco bairro cidade regiao metropolitana curitiba telefone whatsapp cancelar remarcar reagendar reclamacao demora demorou tempo rapido marca marcas servico servicos trabalham fazem instalam desligando ligando derretendo descongelando fumaca faisca queimado queimando choque pecas original garantir terca depois hoje semana feriado desligar ventilador evaporador condensadora filtro termostato gas'.split(' ');
+const VSET=new Set(VOCAB);
+const PROTECT=new Set('sempre antes lugar coisa horas aqui ainda casa mesmo muito quero pode podem fazer falar preciso minha nossa nosso pessoa tenho estou estao esta quanto tempo vezes outro outra outros depois mais menos serve sobre grande pouco todos todas favor gente certo certa perto longe cedo almoco ligar liga ligou ligado ligada vamos saber sabe fazem fazer feito feita tipo moro mora moram morei fica ficam fico nada tudo bem piscando pisca painel display lampada vento quente parou reais carne mercadoria barulho ruido congelador freezer frigobar pensando instagram facebook whatsapp telefone demorado demorada demorados demoram demorou demorando quarto quartos refrigerado refrigerados refrigerada maria joao jose ana pedro paulo carlos marcos lucas rafael bruno fernanda patricia carla juliana camila amanda bruna aline sergio ricardo roberto luiz luis luiza gabriel gustavo felipe thiago tiago diego eduardo fabio marcelo marcio andre andrea adriana claudia claudio daniel daniela denis edson elaine eliane flavio helena henrique igor isabel jessica julia leandro leonardo leticia lucia luciana marcia mariana marta mateus michel natalia nicole priscila rodrigo rosana sandra silvia simone tatiana vanessa vera vitor viviane wagner william marcia'.split(' '));
+function dl(a,b,max){ // distância de Damerau-Levenshtein limitada
+  if(Math.abs(a.length-b.length)>max)return max+1;
+  const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];}for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+    const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }return d[a.length][b.length];
+}
+const fuzzCache={};
+function fuzz(w){
+  if(VSET.has(w)||PROTECT.has(w)||w.length<6||/\d/.test(w))return w;
+  if(fuzzCache[w]!==undefined)return fuzzCache[w];
+  const max=w.length>=8?2:1;let best=w,bd=max+1;
+  for(const v of VOCAB){if(v[0]!==w[0]&&!(w.length>=7))continue;const d=dl(w,v,max);if(d<bd){bd=d;best=v}}
+  return fuzzCache[w]=best;
+}
+function norm(raw){
+  let s=strip(String(raw||'').toLowerCase());
+  s=s.replace(/([a-z])\1{2,}/g,'$1');
+  s=s.replace(/[^a-z0-9:/?!, .\-]/g,' ').replace(/[-]/g,' ').replace(/([?!])/g,' $1 ').replace(/[,.]/g,' ');
+  s=s.replace(/\b(\d{1,2})\s*h\s*(\d{2})\b/g,'$1:$2');
+  s=s.split(/\s+/).filter(Boolean).map(w=>SLANG[w]!==undefined?SLANG[w]:w).join(' ');
+  s=s.replace(/\bar ?cond\w*/g,'arcondicionado').replace(/\barcondicionado\s+condicionado\b/g,'arcondicionado');
+  s=s.replace(/\b(o|do|no|meu|seu|esse|este|nosso|um|dois|2|ao|pro|pelo|da|na|minha) ar\b(?! livre)/g,'$1 arcondicionado');
+  s=s.replace(/^(ar)\b/,'arcondicionado').replace(/\bar (?=nao|esta|pingando|gela|liga|faz|ficou|parou|soltando|soprando|congel|vazando|com |cheira|barulh|fraco|quente)/g,'arcondicionado ');
+  s=s.split(' ').map(w=>w&&fuzz(w)).join(' ').replace(/\s+/g,' ').trim();
+  s=s.replace(/\bar arcondicionado\b/g,'arcondicionado').replace(/\b(arcondicionado )(arcondicionado\b ?)+/g,'arcondicionado ').replace(/\s+/g,' ').trim();
+  return s;
+}
 const has=(t,re)=>re.test(t);
+const title=s=>s.split(' ').map(w=>['do','da','de','dos','das','e'].includes(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 
-const BAIRROS=['centro','batel','agua verde','bigorrilho','champagnat','merces','sao francisco','reboucas','juveve','cabral','ahu','bom retiro','cristo rei','alto da xv','alto da gloria','jardim botanico','prado velho','parolin','guaíra','guaira','portao','fazendinha','novo mundo','capao raso','pinheirinho','tatuquara','sitio cercado','alto boqueirao','boqueirao','xaxim','hauer','uberaba','cajuru','jardim das americas','capao da imbuia','taruma','bairro alto','bacacheri','boa vista','santa candida','tingui','barreirinha','cachoeira','pilarzinho','sao lourenco','vista alegre','abraches','abranches','taboao','santa felicidade','butiatuvinha','lamenha pequena','cascatinha','santo inacio','mossungue','campina do siqueira','seminario','campo comprido','orleans','riviera','augusta','cic','cidade industrial','umbara','ganchinho','caximba','sao miguel','lindóia','lindoia','fanny','vila izabel','hugo lange','jardim social','centro civico','sao joao','santa quiteria'];
-const CIDADES_RM=['curitiba','sao jose dos pinhais','pinhais','colombo','araucaria','fazenda rio grande','campo largo','campo magro','almirante tamandare','piraquara','quatro barras','campina grande do sul','bocaiuva do sul','contenda','mandirituba','balsa nova','tijucas do sul','agudos do sul','itaperucu','rio branco do sul'];
-const FORA=['londrina','maringa','ponta grossa','joinville','florianopolis','sao paulo','cascavel','paranagua','guaratuba','matinhos','pontal do parana','foz do iguacu','blumenau','guarapuava','paranavai','umuarama','apucarana','balneario camboriu','itajai'];
-const titleRaw=s=>s.split(' ').map(w=>['do','da','de','dos','das'].includes(w)?w:w[0].toUpperCase()+w.slice(1)).join(' ');
-const ACC={'xaxim':'Xaxim','portao':'Portão','boqueirao':'Boqueirão','alto boqueirao':'Alto Boqueirão','reboucas':'Rebouças','juveve':'Juvevê','ahu':'Ahú','agua verde':'Água Verde','bigorrilho':'Bigorrilho','merces':'Mercês','sao francisco':'São Francisco','guaira':'Guaíra','capao raso':'Capão Raso','tatuquara':'Tatuquara','sitio cercado':'Sítio Cercado','uberaba':'Uberaba','cajuru':'Cajuru','jardim das americas':'Jardim das Américas','capao da imbuia':'Capão da Imbuia','taruma':'Tarumã','bacacheri':'Bacacheri','santa candida':'Santa Cândida','cachoeira':'Cachoeira','sao lourenco':'São Lourenço','abraches':'Abranches','abranches':'Abranches','taboao':'Taboão','butiatuvinha':'Butiatuvinha','mossungue':'Mossunguê','seminario':'Seminário','sao miguel':'São Miguel','lindoia':'Lindóia','umbara':'Umbará','araucaria':'Araucária','colombo':'Colombo','sao jose dos pinhais':'São José dos Pinhais','fazenda rio grande':'Fazenda Rio Grande','almirante tamandare':'Almirante Tamandaré','bocaiuva do sul':'Bocaiúva do Sul','tijucas do sul':'Tijucas do Sul','itaperucu':'Itaperuçu','maringa':'Maringá','paranagua':'Paranaguá','foz do iguacu':'Foz do Iguaçu','balneario camboriu':'Balneário Camboriú','sao paulo':'São Paulo','sao braz':'São Braz','alto da gloria':'Alto da Glória','hugo lange':'Hugo Lange','santa quiteria':'Santa Quitéria','centro civico':'Centro Cívico','sao joao':'São João'};
-const title=s=>ACC[s]||titleRaw(s);
-const findName=(t,list)=>{let best=null;for(const n of list){const re=new RegExp('(^|[^a-z])'+n.replace(/ /g,'\\s+')+'([^a-z]|$)');if(re.test(t)&&(!best||n.length>best.length))best=n}return best};
-
-function detectEquip(t){
-  const e=[];
-  if(has(t,/geladeira|refrigerador|\bfreezer|frigobar|camara fria|balcao (refrigerado|frio)|expositor/))e.push(has(t,/freezer/)?(has(t,/geladeira/)?'geladeira e freezer':'freezer'):has(t,/geladeira|refrigerador/)?'geladeira':has(t,/frigobar/)?'frigobar':'equipamento de refrigeração comercial');
-  if(has(t,/\bar[- ]?condicionad|\bar[- ]?cond\b|\bsplit\b|climatiza|\bvrf\b/))e.push('ar-condicionado');
-  return e;
+// ----------------------------------------------------------- geografia
+const BAIRROS=['Abranches','Água Verde','Ahú','Alto Boqueirão','Alto da Glória','Alto da XV','Atuba','Augusta','Bacacheri','Bairro Alto','Barreirinha','Batel','Bigorrilho','Boa Vista','Bom Retiro','Boqueirão','Butiatuvinha','Cabral','Cachoeira','Cajuru','Campina do Siqueira','Campo Comprido','Campo de Santana','Capão da Imbuia','Capão Raso','Cascatinha','Caximba','Centro','Centro Cívico','CIC','Cidade Industrial','Cristo Rei','Fanny','Fazendinha','Ganchinho','Guabirotuba','Guaíra','Hauer','Hugo Lange','Jardim Botânico','Jardim das Américas','Jardim Social','Juvevê','Lamenha Pequena','Lindóia','Mercês','Mossunguê','Novo Mundo','Orleans','Parolin','Pilarzinho','Pinheirinho','Portão','Prado Velho','Rebouças','Riviera','Santa Cândida','Santa Felicidade','Santa Quitéria','Santo Inácio','São Braz','São Francisco','São João','São Lourenço','São Miguel','Seminário','Sítio Cercado','Taboão','Tarumã','Tatuquara','Tingui','Uberaba','Umbará','Vila Izabel','Vista Alegre','Xaxim'];
+const CIDADES=['Curitiba','São José dos Pinhais','Pinhais','Colombo','Araucária','Fazenda Rio Grande','Campo Largo','Campo Magro','Almirante Tamandaré','Piraquara','Quatro Barras','Campina Grande do Sul','Bocaiúva do Sul','Contenda','Mandirituba','Balsa Nova','Tijucas do Sul','Agudos do Sul','Itaperuçu','Rio Branco do Sul','Lapa','Quitandinha','Cerro Azul'];
+const FORA=['Londrina','Maringá','Ponta Grossa','Cascavel','Foz do Iguaçu','Guarapuava','Paranaguá','Guaratuba','Matinhos','Pontal do Paraná','Morretes','Antonina','Paranavaí','Umuarama','Apucarana','Toledo','Arapongas','Joinville','Florianópolis','Blumenau','Balneário Camboriú','Itajaí','São Paulo','Rio de Janeiro','Porto Alegre','Belo Horizonte','Brasília','Castro','Telêmaco Borba','União da Vitória','Pato Branco','Francisco Beltrão','Campo Mourão','São Mateus do Sul','Litoral','Interior','Santa Catarina','Campinas','Florianopolis'];
+const mkIdx=(arr,tipo)=>arr.map(n=>({n,k:strip(n.toLowerCase()),tipo})).sort((a,b)=>b.k.length-a.k.length);
+const GEO=[].concat(mkIdx(FORA,'fora'),mkIdx(CIDADES,'dentro'),mkIdx(BAIRROS,'dentro')).sort((a,b)=>b.k.length-a.k.length);
+function findGeoAll(t){
+  const out=[];let tt=t.replace(/([a-z])s\b/g,'$1');
+  for(const g of GEO){const re=new RegExp('(^| )'+g.k+'( |$)');if(re.test(tt)){out.push({nome:g.n,tipo:g.tipo});tt=tt.replace(re,' ')}}
+  return out;
 }
-function isComercial(t){return has(t,/\bempresa|comercial|loja|restaurante|mercado|escritorio|clinica|condominio|padaria|academia|escola|camara fria|balcao/)}
-
-const INTENTS=[
- {id:'humano',w:9,re:/\batendente\b|\bhumano\b|pessoa de verdade|falar com (alguem|uma pessoa|o tecnico|um tecnico)|quero (falar|conversar) com (uma pessoa|alguem)|\btecnicos? (humano|real)/},
- {id:'reclamacao',w:9,re:/reclama|pessimo|horrivel|absurdo|processo|procon|nao resolveu|voltou a estragar|mal atendid/},
- {id:'problema',w:7.5,re:/problema|defeito|nao (esta |ta )?gel|nao liga|nao funciona|parou|vazando|vazamento|pingando|fazendo barulho|barulho|com defeito|estragou|quebr|esquentando|nao (esta |ta )?esfri|cheiro|congela/},
- {id:'emergencia',w:8,re:/urgenc|emergenc|socorro|estragou (tudo|os alimentos|a comida|a mercadoria)|perdendo (os alimentos|a comida|mercadoria)|derretendo|parou de gelar|nao (esta|ta|esta mais) gelando|nao gela mais/},
- {id:'agendar',w:7,re:/agend|marc(ar|a)\b|visita|quero (um|o) tecnic|manda(r)? (o|um) tecnic|pode(m)? vir|quando (voces )?podem? vir|disponibilidade|tem horario (pra|para) (vir|visita)|orcamento no local/},
- {id:'preco',w:6,re:/preco|quanto (custa|fica|sai|e|cobram?|voces cobram)|valor|orcamento|cobram?|custa|tabela|barato/},
- {id:'regiao',w:6,re:/atendem?\b|atende\b|atendimento (em|no|na)|vao (ate|no|na|em)|voces vao|regiao|bairro|cobertura|minha (casa|cidade)|aqui (em|no|na)/},
- {id:'garantia',w:6,re:/garantia|garantem|garantido/},
- {id:'marcas',w:6,re:/marca|brastemp|consul|electrolux|samsung|\blg\b|midea|gree|daikin|fujitsu|carrier|elgin|philco|panasonic|springer|lg\b|tcl|agratto|komeco/},
- {id:'horario',w:5,re:/horario|que horas|funcionam|funciona (ate|de|no)|abrem|aberto|abre\b|fecha|sabado|domingo|feriado|noite|fim de semana/},
- {id:'pagamento',w:5,re:/pagamento|pagar|forma de pag|\bpix\b|cartao|parcel|dinheiro|boleto|nota fiscal/},
- {id:'servicos',w:4,re:/servico|o que (voces )?fazem|voces fazem|instalac|manutenc|limpeza|higieniz|recarga|carga de gas|\bgas\b|conserto|consert|reparo|manutencao preventiva|\bpmoc\b/},
- {id:'endereco',w:6.5,re:/endereco|onde (voces )?(ficam|estao|e a loja)|localizacao|como chego/},
- {id:'despedida',w:3,re:/obrigad|valeu|agradeco|tchau|ate mais|ate logo|brigad/},
- {id:'menu',w:8.5,re:/tenho outra duvida|outra duvida|menu|recomecar|comecar de novo/},
- {id:'saudacao',w:2,re:/^(oi|ola|opa|eai|e ai|bom dia|boa tarde|boa noite|hey|hello)\b/},
-];
-
-const DAYS='segunda|terca|quarta|quinta|sexta|sabado|domingo|hoje|amanha|depois de amanha|fim de semana';
-const WD={'segunda':'segunda-feira','terca':'terça-feira','quarta':'quarta-feira','quinta':'quinta-feira','sexta':'sexta-feira','sabado':'sábado','domingo':'domingo','hoje':'hoje','amanha':'amanhã','depois de amanha':'depois de amanhã','fim de semana':'no fim de semana'};
-const PER={'de manha':'de manhã','pela manha':'pela manhã','a tarde':'à tarde','de tarde':'à tarde','a noite':'à noite','de noite':'à noite','no periodo da manha':'de manhã','no periodo da tarde':'à tarde'};
-function detectWhen(raw,t){
-  const parts=[];
-  const d=t.match(new RegExp('\\b('+DAYS+')\\b'));if(d)parts.push(WD[d[1]]||d[1]);
-  const dm=t.match(/\b(\d{1,2})\/(\d{1,2})\b/);if(dm)parts.push('dia '+dm[1]+'/'+dm[2]);
-  const h=t.match(/(a partir das|por volta das|depois das|antes das|as|a)\s*(\d{1,2})(?::(\d{2}))?\s*(h|hs|horas)?\b/)||t.match(/\b(\d{1,2})(?::(\d{2}))?\s*(h|hs|horas)\b/);
-  if(h){
-    let pre,hh,mm;
-    if(h.length>=5&&h[2]!==undefined&&/das|^as$|^a$/.test(h[1]||'')){pre={'a partir das':'a partir das','por volta das':'por volta das','depois das':'depois das','antes das':'antes das'}[h[1]]||'às';hh=h[2];mm=h[3]}
-    else{pre='às';hh=h[1];mm=h[2]}
-    if(+hh<=23)parts.push(pre+' '+(mm?hh+':'+mm+'h':hh+'h'));
+function findGeo(t){
+  for(const tt of [t,t.replace(/([a-z])s\b/g,'$1')])for(const g of GEO){if(new RegExp('(^| )'+g.k.replace(/ /g,' ')+'( |$)').test(tt))return{nome:g.n,tipo:g.tipo};}
+  // typos em nomes de um token
+  for(const w of t.split(' ')){
+    if(w.length<6||VSET.has(w)||PROTECT.has(w))continue;
+    for(const g of GEO){if(g.k.indexOf(' ')>=0||g.k.length<6)continue;if(Math.abs(g.k.length-w.length)<=1&&g.k[0]===w[0]&&dl(w,g.k,1)<=1)return{nome:g.n,tipo:g.tipo};}
   }
-  const p=t.match(/\b(de manha|pela manha|a tarde|de tarde|a noite|de noite|no periodo da manha|no periodo da tarde)\b/);if(p)parts.push(PER[p[1]]);
-  return parts.join(' ');
+  return null;
+}
+const NOTPLACE=/^(casa|trabalho|empresa|apartamento|predio|loja|restaurante|comercio|sitio|chacara|escritorio|clinica|hotel|padaria|mercado|condominio|ap|apto|sobrado|casinha|geladeira|freezer|arcondicionado|hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|manha|tarde|noite|um|uma|o|a|os|as|muito|pouco|longe|perto|aqui|la|ai|que|minha|meu|bem|mal|cliente|dono|dona)\b/;
+function findUnknownPlace(t){
+  const m=t.match(/\b(?:moro|mora|moramos|fico|ficamos|estou|estamos|sou|somos|resido|trabalho|atende|atendem|vao|vem|chegam|tem tecnico) (?:no|na|nos|nas|em|de|do|da|ate|pra|para|aqui no|aqui na|aqui em)(?: bairro)? ([a-z]+(?: (?:de|do|da|dos|das|e)? ?[a-z]+){0,2})/)||t.match(/\b(?:no|do|meu|o) bairro ([a-z]+(?: [a-z]+){0,2})/)||t.match(/\bbairro ([a-z]+(?: [a-z]+){0,2})/);
+  if(!m)return null;
+  const STOP=/^(e|que|pra|para|mas|com|ou|preciso|queria|quero|tem|pode|tenho|minha|meu|gostaria|porque|voces|voce|a|o|nao|esta|estou|hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|de manha|a tarde|gostaria|atendem|atende)$/;
+  const words=[];for(const w of m[1].split(' ')){if(STOP.test(w))break;words.push(w)}
+  while(words.length&&/^(de|do|da|dos|das|e)$/.test(words[words.length-1]))words.pop();
+  if(!words.length)return null;const nm=words.join(' ');
+  if(NOTPLACE.test(nm)||VSET.has(words[0]))return null;
+  if(nm.length<3)return null;
+  return{nome:title(nm),tipo:'incerto'};
 }
 
-function newState(){return{equip:[],comercial:false,local:null,quando:null,mode:null,pending:null,turns:0,fallback:0,saudou:false,equipUnknown:false}}
+// ------------------------------------------------------------- equipamento
+const EQ={
+  geladeira:{nome:'geladeira',art:'a',de:'da',fam:'fridge'},
+  freezer:{nome:'freezer',art:'o',de:'do',fam:'fridge'},
+  frigobar:{nome:'frigobar',art:'o',de:'do',fam:'fridge'},
+  ar:{nome:'ar-condicionado',art:'o',de:'do',fam:'ac'},
+  camara:{nome:'câmara fria',art:'a',de:'da',fam:'fridge',com:true},
+  balcao:{nome:'balcão refrigerado',art:'o',de:'do',fam:'fridge',com:true}
+};
+function findEquips(t){
+  const out=[];const add=(k,i)=>{if(i>=0&&!out.some(o=>o.k===k))out.push({k,i})};
+  let m;
+  if((m=t.search(/\b(geladeira|geladeiras|refrigerador|geladeirinha|duplex|side by side)\b/))>=0)add('geladeira',m);
+  if((m=t.search(/\b(freezer|congelador)\b/))>=0)add('freezer',m);
+  if((m=t.search(/\bfrigobar\b/))>=0)add('frigobar',m);
+  if((m=t.search(/\b(arcondicionado|climatizador|inverter|btus?|splits?)\b/))>=0)add('ar',m);
+  else if((m=t.search(/\b(do|de|no|na|pro|pra|um|uns|o|meu|nosso|dois|tres|\d+|tem) ar\b(?! (livre|do carro|de carro|da casa))/))>=0)add('ar',m);
+  if((m=t.search(/\bcamara (fria|frigorifica)|\bcamaras\b/))>=0)add('camara',m);
+  if((m=t.search(/\b(balcao (refrigerado|frio|frigorifico)|expositor|vitrine refrigerada|ilha de congelados|balcao)\b/))>=0)add('balcao',m);
+  return out.sort((a,b)=>a.i-b.i).map(o=>o.k);
+}
+const BRANDS={brastemp:'Brastemp',consul:'Consul',electrolux:'Electrolux',samsung:'Samsung',lg:'LG',midea:'Midea',springer:'Springer',daikin:'Daikin',panasonic:'Panasonic',philco:'Philco',elgin:'Elgin',fujitsu:'Fujitsu',gree:'Gree',carrier:'Carrier',tcl:'TCL',agratto:'Agratto',komeco:'Komeco',hitachi:'Hitachi',continental:'Continental',bosch:'Bosch',esmaltec:'Esmaltec',fischer:'Fischer',trane:'Trane',hisense:'Hisense',britania:'Britânia',whirlpool:'Whirlpool',metalfrio:'Metalfrio',gelopar:'Gelopar',venax:'Venax',fricon:'Fricon',colormaq:'Colormaq',cônsul:'Consul'};
+const BRAND_RE=new RegExp('\\b('+Object.keys(BRANDS).join('|')+')\\b');
 
-function R(text,chips){return{text,chips:chips||null}}
-const CHIPS_MENU=['Quanto custa o conserto?','Qual o horário?','Vocês atendem meu bairro?','Quero agendar uma visita','Tem garantia?','Quais marcas atendem?'];
-const CHIPS_POS=['Quero agendar uma visita','Quanto custa?','Falar com um atendente'];
+// ---------------------------------------------------------------- sintomas
+const SYMPT=[
+  ['safety',/\b(choque|levando choque|faisca|fumaca|pegando fogo|incendio|cheiro de queimado|cheirando a queimado|queimado|queimando|curto circuito|curto)\b/],
+  ['turnsoff',/\b(desliga sozinh[oa]|desligando sozinh[oa]|liga e desliga|ligando e desligando|desarma|desarmando|cai o disjuntor|derruba o disjuntor|desarmou|caindo o disjuntor|desligando do nada|desliga do nada|desliga e liga)\b/],
+  ['ice',/\b(gelo (acumulando|acumulado|demais|em excesso|se formando|formando|no fundo|na parede|na serpentina|na evaporadora|grosso)|muito gelo|cheio de gelo|formando gelo|acumulando gelo|acumulou gelo|congelando (o fundo|a parede|a serpentina|a evaporadora|a unidade|a tubulacao|o cano)|evaporador congelado|evaporadora congelada|arcondicionado congelando|esta congelando|congelou|encheu de gelo|virou gelo|bloco de gelo|criando gelo|criou gelo)\b/],
+  ['overfreeze',/\b(muito gelad[ao]|gelad[ao] demais|congela tudo|congelando (tudo|os alimentos|a comida|a verdura|as verduras|as frutas|a bebida|a cerveja|os legumes|a parte de baixo|em baixo)|congela (tudo|a comida|as verduras|os alimentos|demais)|verdura congelando|esta congelando tudo|gelando demais|gelando muito|geladeira congela)\b/],
+  ['leak',/\b(cuspindo agua|cuspindo|jorrando|esguichando|pingando|pingar|pinga|vazando agua|vaza agua|vazamento de agua|molhando|poca|agua escorrendo|escorrendo agua|goteira|gotejando|agua no chao|chorando|agua pingando|derramando agua|agua saindo|soltando agua|vazando|vaza|vazamento)\b/],
+  ['noise',/\b(tec tec|toc toc|tic tic|clique|clic clic|barulho|barulhento|barulhenta|ruido|zumbido|batendo|estalando|chacoalhando|vibrando|apitando|apito|trepidando|um som|fazendo som|rangendo|ronco|roncando|matraca|estalo|tremendo|tremor)\b/],
+  ['smell',/\b(cheiro|cheirando|fedendo|fedor|mofo|mofado|mofada|odor|azedo|cheirando mal|catinga|fede|fedida|fedido|bolor|cheiro ruim)\b/],
+  ['error',/\b(codigo de erro|erro e?\d|piscando|luz piscando|luz vermelha|luzes piscando|display|aparece e\d|f\d|painel|mostrando erro|deu erro|aparecendo erro|bipando|bip|erro)\b/],
+  ['seal',/\b(porta nao (esta )?(fechando|vedando|fecha direito)|nao (esta )?(fechando|vedando) direito|borracha|vedacao|nao veda|porta nao fecha|porta nao veda|porta aberta|porta caiu|porta solta|porta empenada|porta frouxa)\b/],
+  ['airflow',/\b(pouco vento|vento fraco|fraco|saindo pouco ar|pouco ar|sopra pouco|sem vento|nao sai ar|nao sopra|soprando pouco|ventilacao fraca|turbina)\b/],
+  ['remote',/\b(controle (nao|parou|quebrou|perdi|perdeu|sumiu)|sem controle|perdi o controle)\b/],
+  ['nopower',/\b(nao liga|nao ligou|nao funciona|nao esta funcionando|morreu|pifou|sem energia|apagad[oa]|nao da sinal|nao responde|parou(?! de (gelar|esfriar|congelar|resfriar))|parou de funcionar|parou totalmente|nao acende|nao tem energia|nao quer ligar|nao esta ligando|nao liga mais|deu pau|parou de vez|ta morta|ta morto|esta morta|esta morto)\b/],
+  ['notcool',/\b(vento quente|sai quente|so sai vento|so ventila|so sopra|nao gela|nao gelou|nao esta gelando|nao ta gelando|nao gelando|parou de gelar|nao esfria|nao esfriando|nao esta esfriando|nao refrigera|esquentando|esquentou|ta quente|esta quente|soprando (ar )?quente|ar quente|pouco gelad[oa]|gela pouco|gelando pouco|gela mal|nao gela direito|demora (pra|para) gelar|nao congela|nao esta congelando|descongelando|derretendo|derreteu|nao esta resfriando|nao resfria|morna|morno|sem gelar|alimentos estragando|comida estragando|estragando (a )?comida|estragando (os )?alimentos|nao gela nada|nao estao gelando|nao gelam)\b/],
+  ['generic',/\b(problema|defeito|estragou|estragada|estragado|quebrou|quebrada|quebrado|com defeito|deu problema|tem problema|nao esta boa|nao esta bom|nao ta boa|nao ta bom|falhando|falha|travando|danificad[oa]|precisa de conserto|precisa de reparo|precisa consertar|bugou|bugada)\b/]
+];
+const SYM_LABEL={safety:'cheiro de queimado / risco elétrico',turnsoff:'desliga sozinho / desarma o disjuntor',ice:'acúmulo de gelo',overfreeze:'congelando demais',leak:'vazamento de água',noise:'barulho',smell:'mau cheiro',error:'código de erro / luz piscando',seal:'borracha / vedação da porta',airflow:'pouco vento',remote:'controle remoto',nopower:'não liga',notcool:'não está gelando',generic:'defeito a avaliar'};
+const SVC=[
+  ['desinstalacao',/\b(desinstal\w*|retirar o arcondicionado|tirar o arcondicionado|mudar (o )?arcondicionado de lugar|mudanca de arcondicionado|trocar (o )?arcondicionado de lugar|mudar de lugar)\b/],
+  ['instalacao',/\b(instalacao|instalar|instalam|instala|instalem|colocar (um |o )?arcondicionado|botar (um |o )?arcondicionado|instalando|comprei (um |o )?arcondicionado|novo arcondicionado|arcondicionado novo)\b/],
+  ['limpeza',/\b(limpeza|limpar|limpam|limpa|higienizacao|higienizar|higieniza|lavar o arcondicionado|lavagem|limpando|sujo|suja|sujeira|desinfeccao|sanitizacao|limpem)\b/],
+  ['gas',/\b(recarga|recarregar|carga de gas|gas do arcondicionado|gas da geladeira|falta de gas|sem gas|precisa de gas|trocar o gas|colocar gas|completar o gas|vazamento de gas|gas)\b/],
+  ['preventiva',/\b(preventiva|manutencao|revisao|contrato|pmoc|plano de manutencao|manutencao periodica|checkup|check up)\b/],
+  ['conserto',/\b(conserto|consertar|consertam|conserta|consertos|reparo|reparar|arrumar|arrumam|arruma|concertar|trocar (o |a )?(compressor|termostato|placa|borracha|resistencia|ventilador|capacitor|sensor)|troca de peca|consertando)\b/]
+];
+const SVC_LABEL={desinstalacao:'desinstalação / mudança de lugar',instalacao:'instalação',limpeza:'limpeza/higienização',gas:'recarga de gás',preventiva:'manutenção preventiva',conserto:'conserto'};
 
-function localInfo(t){
-  const b=findName(t,BAIRROS), c=findName(t,CIDADES_RM), f=findName(t,FORA);
-  if(f)return{tipo:'fora',nome:title(f)};
-  if(c)return{tipo:'dentro',nome:title(c)};
-  if(b)return{tipo:'dentro',nome:title(b)};
+// ------------------------------------------------------------ dia / hora
+const DIA_RE='(hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|fim de semana|final de semana|semana que vem|proxima semana|proxima segunda|proxima terca|proxima quarta|proxima quinta|proxima sexta|proximo sabado|feriado)';
+const DIA_NOME={hoje:'hoje',amanha:'amanhã','depois de amanha':'depois de amanhã',segunda:'segunda-feira',terca:'terça-feira',quarta:'quarta-feira',quinta:'quinta-feira',sexta:'sexta-feira',sabado:'sábado',domingo:'domingo','fim de semana':'no fim de semana','final de semana':'no fim de semana','semana que vem':'na semana que vem','proxima semana':'na próxima semana',feriado:'feriado'};
+function findWhen(t){
+  const w={};let m;
+  {const all=[...t.matchAll(new RegExp('\\b(?:proxim[oa] )?'+DIA_RE+'\\b','g'))];m=all.length?all[all.length-1]:null;}
+  if(m){let k=m[1];w.dia=DIA_NOME[k]||k;if(/proxim[oa] /.test(m[0])&&!/semana/.test(k))w.dia='próxima '+w.dia.replace(/-feira/,'')+(/sabado|domingo/.test(k)?'':'-feira').replace('próxima sábado','próximo sábado');}
+  const dm=t.match(/\bdia (\d{1,2})(?: de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))?\b/)||t.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+  if(dm&&!w.dia){w.dia=dm[2]&&/^\d/.test(dm[2])?'dia '+dm[1]+'/'+dm[2]:(dm[2]?'dia '+dm[1]+' de '+dm[2]:'dia '+dm[1]);}
+  if(/\b(de manha|pela manha|manha cedo|cedinho|no periodo da manha|a manha|logo cedo|de manha cedo)\b/.test(t)||/\bmanha\b/.test(t)&&!w.dia&&!/amanha/.test(t))w.periodo='de manhã';
+  if(/\b(a tarde|de tarde|pela tarde|final da tarde|fim da tarde|inicio da tarde|periodo da tarde|tardinha)\b/.test(t)||/\btarde\b/.test(t)&&!/boa tarde/.test(t))w.periodo='à tarde';
+  if(/\b(a noite|de noite|pela noite|periodo da noite)\b/.test(t))w.periodo='à noite';
+  if(/\b(meio dia|horario de almoco)\b/.test(t))w.hora='por volta do meio-dia';
+  if(/\b(horario comercial)\b/.test(t)&&!/\b(fora do|depois do|apos o) horario/.test(t))w.periodo='em horário comercial';
+  const hm=t.match(/\b(?:as|a partir das|depois das|antes das|por volta das|umas|ate as|apos as|ao redor das)\s+(\d{1,2})(?::(\d{2}))?(?:\s*(?:h|hs|horas))?\b/)||t.match(/\b(\d{1,2}):(\d{2})\b/)||(()=>{const q=t.match(/\b(\d{1,2})\s*(?:h|hs)\b/);if(q)return q;const r=t.match(/(?:^| )(?<!faz |ha |por |em |de |a |quase |mais de |menos de |umas |uns |ate )(\d{1,2}) horas\b/);return r&&+r[1]>=6&&+r[1]<=21?r:null})();
+  if(hm&&+hm[1]<=23){const pre=/a partir das/.test(hm[0])?'a partir das ':/depois das|apos as/.test(hm[0])?'depois das ':/antes das|ate as/.test(hm[0])?'antes das ':/por volta|umas|redor/.test(hm[0])?'por volta das ':'às ';w.hora=pre+hm[1]+(hm[2]&&hm[2]!=='00'?'h'+hm[2]:'h');w.h24=+hm[1];if(!w.periodo){if(+hm[1]<12)w.periodo='de manhã';else if(+hm[1]<18)w.periodo='à tarde';else w.periodo='à noite'}}
+  if(/\b(pode (vir|ir) agora|vir agora|pra agora|para agora|agora mesmo|o quanto antes|o mais rapido possivel|assim que possivel|o mais cedo possivel|com urgencia|urgente|ja|agora mesmo|imediato|imediatamente)\b/.test(t)&&!w.dia)w.dia='o quanto antes';
+  if(/\b(tanto faz|qualquer dia|qualquer horario|qualquer hora|sem preferencia|quando der|flexivel|o que voces tiverem|quando voces puderem|qualquer um|o que tiver)\b/.test(t)&&!w.dia)w.dia='qualquer dia útil';
+  return Object.keys(w).length?w:null;
+}
+function whenText(w){
+  if(!w)return '';const a=[];if(w.dia)a.push(w.dia);if(w.periodo&&!(w.hora&&w.h24!==undefined))a.push(w.periodo);
+  let s=a.join(' ');if(w.hora)s+=(s?', ':'')+w.hora;return s||'';
+}
+function whenProblem(w){
+  if(!w)return null;
+  const d=w.dia||'';
+  if(/domingo|feriado/.test(d))return 'domingo e feriado a equipe não atende na rotina';
+  if(/fim de semana/.test(d))return 'no fim de semana só atendemos sábado de manhã na rotina';
+  if(/sabado/.test(d)&&(w.periodo==='à tarde'||w.periodo==='à noite'||(w.h24!==undefined&&w.h24>=12)))return 'aos sábados o atendimento é só de manhã (8h às 12h)';
+  if(w.periodo==='à noite'||(w.h24!==undefined&&(w.h24>=18||w.h24<8)))return 'nosso horário é das 8h às 18h';
   return null;
 }
 
-function equipTxt(st){return st.equip.length?st.equip.join(' e '):null}
-function prep(st){const e=equipTxt(st)||'';return /^geladeira/.test(e)?'da sua ':'do seu '}
+// ------------------------------------------------------------------ nomes
+const NOT_NAME=new Set('vir venha agora urgente ja logo rapido ar isso essa esse este esta aquele frio quente split inverter cliente sindico dona casa loja empresa nao sim ok oi ola bom boa tudo bem voce voces eu meu minha geladeira freezer frigobar arcondicionado dono dona cliente proprietario proprietaria morador moradora sindico gerente responsavel novo nova aqui la ai tipo preciso quero queria gostaria com sem que como qual quanto atendente humano pessoa sobre uma uns umas duas dois mesmo mesma outro outra pra para por favor so pode podem hoje amanha segunda terca quarta quinta sexta sabado domingo de da do dos das em no na nos nas dele dela'.split(' '));
+GEO.forEach(g=>g.k.split(' ').forEach(w=>PROTECT.add(w)));
+function nameOk(w){const n=strip(w);return w&&w.length>=2&&w.length<=18&&/^[a-zà-ú]+$/.test(w)&&!NOT_NAME.has(n)&&!VSET.has(n)&&!BRAND_RE.test(n)&&!GEO.some(g=>g.k===n)}
+function findName(low,t,st){
+  let m=low.match(/(?:meu nome (?:é|e|eh) |me chamo |pode me chamar de |me chama de |nome[:,]? ?|sou (?:o|a) |aqui (?:é|e|eh) (?:o|a) |eu sou (?:o|a)? ?)([a-zà-ú]{2,18})(?:\s+([a-zà-ú]{2,18}))?(?=\s|$|[,.!?])/);
+  if(m&&nameOk(m[1])){let n=cap(m[1]);if(m[2]&&nameOk(m[2])&&!/^(e|que|com|da|do|de|aqui|e|ai)$/.test(strip(m[2]))&&/meu nome|me chamo/.test(m[0]))n+=' '+cap(m[2]);return n}
+  m=low.match(/^(?:oi|ola|opa|bom dia|boa tarde|boa noite)?[ ,!]*(?:aqui )?(?:é|e|eh)? ?(?:o|a)? ?([a-zà-ú]{2,18}) (?:aqui|falando|por aqui)\b/);
+  if(m&&nameOk(m[1])&&!/^(e|ta|to|fica|esta|estou)$/.test(strip(m[1])))return cap(m[1]);
+  if(st&&(st.pending==='name'||(st.booked&&!st.nome))&&!/\?/.test(low)){
+    const s=low.replace(/[^a-zà-ú ]/g,' ').replace(/(^|\s)(pode ser|pode|me chama de|me chame de|meu nome (é|e)|eu sou (o|a)|sou (o|a)|é|e|eh|o|a|por favor|pf|oi|ola|claro)(?=\s|$)/g,' ').trim().split(/\s+/).filter(Boolean);
+    if(st.pending!=='name'&&s.length!==1)return null;
+    if(s.length&&s.length<=2&&s.every(nameOk))return s.map(cap).join(' ');
+  }
+  return null;
+}
 
-function respostaAgendar(st,t){
-  const out=[];
-  if(!equipTxt(st)){
-    st.pending='equip';
-    if(st.equipUnknown){st.equipUnknown=false;out.push(R('No momento trabalhamos com geladeiras, freezers e ar-condicionado (residencial e comercial) 😊 Se for um desses, me diz qual. Se for outro equipamento, posso chamar um atendente da equipe pra confirmar.',['Geladeira','Ar-condicionado','Freezer','Falar com um atendente']));return out}
-    out.push(R('Claro! 😊 Posso agendar a visita técnica pra você. Qual é o equipamento: geladeira, freezer ou ar-condicionado? E me conta rapidinho qual é o problema.',['Geladeira','Ar-condicionado','Freezer']));
+// ---------------------------------------------------------------- estado
+function newState(){return{turn:0,seed:Math.floor(Math.random()*50),v:{},equips:[],sintomas:[],svc:null,marca:null,problemText:null,local:null,when:null,nome:null,nameDeclined:false,comercial:false,urgent:false,
+  booking:false,booked:false,pending:null,offer:null,lastOfferTurn:-9,askedProblem:false,askedName:false,fails:0,handoff:false,greeted:false,saidSym:{},lastIntents:[],lastBotQ:null,emptyN:0,safetySaid:0,qty:null};}
+function pick(st,key,arr){const c=(st.v[key]===undefined?st.seed+Math.floor(Math.random()*arr.length):st.v[key]+1);st.v[key]=c;return arr[c%arr.length];}
+const N=st=>st.nome?', '+st.nome.split(' ')[0]:'';
+const eqName=(k)=>EQ[k]?EQ[k].nome:'equipamento';
+const eqList=st=>st.equips.map(eqName).join(' e ');
+const eqArt=(k)=>EQ[k]?EQ[k].art+' '+EQ[k].nome:'o equipamento';
+const eqDe=(k)=>EQ[k]?EQ[k].de+' '+EQ[k].nome:'do equipamento';
+const prim=st=>st.equips[0]||null;
+const fam=st=>prim(st)?EQ[prim(st)].fam:null;
+
+// ------------------------------------------------------------- extração
+function extract(t,low,st){
+  const X={};
+  X.cue=/\b(esquece (a |o )?(segunda|terca|quarta|quinta|sexta|sabado|domingo|amanha|hoje|esse dia|o dia)|na verdade|errei|corrigindo|corrigir|ops|me enganei|engano|mudei de ideia|melhor|em vez|ao inves|pensando bem|na real|trocando|desculpa e|desculpa,? e)\b/.test(t)||/^(nao|ops|opa)\b(?: [a-z]+){0,3} (e|era|seria|foi)\b/.test(t)||/\bnao (e|era) (a |o |no |na |pra |para )/.test(t);
+  X.eqs=findEquips(t);
+  X.marca=(t.match(BRAND_RE)||[])[1]||null;
+  X.sympt=[];for(const [k,re] of SYMPT)if(re.test(t))X.sympt.push(k);
+  if(X.sympt.includes('safety'))X.sympt=X.sympt.filter(k=>k!=='smell'&&k!=='noise'&&k!=='generic'&&k!=='nopower'&&k!=='turnsoff'&&k!=='error');
+  if(X.sympt.includes('overfreeze')&&X.sympt.includes('ice')&&!/\bgelo\b/.test(t))X.sympt=X.sympt.filter(k=>k!=='ice');
+  if(/^(seria|sera|pode ser|sera que)\b/.test(t)&&st.sintomas.length)X.sympt=[];
+  if(X.sympt.includes('ice')||X.sympt.includes('overfreeze'))X.sympt=X.sympt.filter(k=>k!=='generic');
+  if(X.sympt.length>1)X.sympt=X.sympt.filter(k=>k!=='generic');
+  if(X.sympt.includes('leak')&&/vazamento de gas|vazando gas|falta de gas/.test(t))X.sympt=X.sympt.filter(k=>k!=='leak');
+  if(X.sympt.includes('airflow')&&(X.eqs.some(e=>EQ[e].fam==='fridge')||(!X.eqs.length&&st.equips.length&&EQ[st.equips[0]].fam==='fridge'))){X.sympt=X.sympt.filter(k=>k!=='airflow');X.sympt.push('notcool')}
+  X.sympt=X.sympt.slice(0,2);
+  X.svc=[];for(const [k,re] of SVC)if(re.test(t))X.svc.push(k);
+  if(X.svc.includes('gas')&&X.svc.length>1)X.svc=X.svc.filter(k=>k!=='gas'||/recarga|recarregar|carga de gas|completar|colocar gas/.test(t));
+  X.urgent=/\b(urgente|urgencia|emergencia|emergencial|socorro (urgente|rapido)|o quanto antes|o mais rapido possivel|hoje mesmo|agora mesmo|desesperad[oa]|perdendo (tudo|comida|a comida|mercadoria|os alimentos|a mercadoria)|descongelando|derretendo|estragando (a )?comida|estragando (os )?alimentos|alimentos estragando|comida estragando|ja estragou|cheio de (comida|carne|mercadoria)|reais de (carne|mercadoria|comida|produto|alimento)\w*|mercadoria (la )?dentro|carne (la )?dentro)\b/.test(t);
+  X.comercial=/\b(restaurante|padaria|mercado|loja|lanchonete|hotel|clinica|consultorio|escritorio|empresa|comercio|comercial|condominio|escola|academia|supermercado|acougue|sorveteria|pizzaria|cafeteria|industria|industrial|salao|bar|hamburgueria|mercearia|quitanda|farmacia|posto)\b/.test(t)||X.eqs.some(e=>EQ[e].com);
+  if(!X.urgent&&(X.sympt.length||st.sintomas.length)&&/\b(tem|tenho|com|cheio de|cheia de|la dentro)\b.{0,25}\b(carne|carnes|sorvete|sorvetes|comida|mercadoria|vacina|vacinas|remedio|remedios|medicamento|medicamentos|peixe|frango|alimentos?|produtos?|bebidas?|insulina|leite)\b/.test(t))X.urgent=true;
+  if(!X.urgent&&(X.sympt.length||st.sintomas.length)&&/\bhoje\b/.test(t))X.urgent=true;
+  X.when=findWhen(t);
+  X.t=t;
+  {const q=t.match(/\b(\d{1,2}|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez) (arcondicionados?|splits?|geladeiras?|freezers?|aparelhos|equipamentos|ar condicionados|balcoes|camaras)\b/);if(q){const NUM={dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10};const v=NUM[q[1]]||+q[1];if(v>=2&&v<=30)X.qty=v}}
+  X.name=findName(low,t,st);
+  let loc=findGeo(t);
+  if(loc&&X.name&&strip(X.name.toLowerCase())===strip(loc.nome.toLowerCase()))loc=null;
+  X.local=loc||findUnknownPlace(t);
+  X.locals=findGeoAll(t);
+  const words=t.split(' ').filter(Boolean);
+  // respostas curtas a uma pergunta pendente
+  if(st.pending==='local'&&!X.local&&!X.eqs.length&&!X.sympt.length&&!X.when&&!/\?/.test(low)){
+    let s=t.replace(/^(e |eh |pode ser |moro |fico |sou |estou |aqui )?(no |na |em |nos |nas |de |do |da |pro )?(bairro )?/,'').replace(/ ?\?$/,'').trim();
+    const w2=s.split(' ').filter(Boolean);
+    if(w2.length&&w2.length<=3&&/^[a-z ]+$/.test(s)&&!/^(nao|sim|ok|oi|ola|obrigado|nada|tanto|quero|queria|pode|sei|nao sei|talvez|depois|hoje|amanha|qual|quanto|como|voces|voce|por|que|quem|onde|porque|valeu|beleza|certo)\b/.test(s)&&!VSET.has(w2[0]))X.local={nome:title(s),tipo:'incerto'};
+  }
+  if(st.pending==='problem'&&!X.sympt.length&&!X.svc.length&&!X.local&&!X.when&&!X.eqs.length&&t.length>3&&t.length<90&&!/\b(nao sei|quanto|preco|valor|horario|atendem|garantia|pagamento|humano|atendente)\b/.test(t)&&!/^(sim|nao|ok|oi|ola|obrigado)\b/.test(t))X.problemText=low.trim().replace(/[.!]+$/,'').slice(0,80);
+  return X;
+}
+
+// -------------------------------------------------------------- intenções
+const RULES=[
+  ['human',/\b(atendente|humano|pessoa de verdade|pessoa real|alguem de verdade|alguem da equipe|alguem ai|falar com (alguem|uma pessoa|o dono|a dona|o responsavel|um tecnico|o tecnico|um humano|gente|vocês)|quero (falar|conversar) com (um|uma|o|a|alguem)|me (liga|ligue|ligar|chama|chamem)|ligar (pra|para) (mim|mim)|falar com (o |a )?(gerente|supervisor|responsavel)|quero (o |a )?(gerente|supervisor)|passa (pra|para) (alguem|um)|chama (alguem|o dono|a equipe|o tecnico)|equipe humana|alguem me atende|alguem pra me atender)\b/],
+  ['status',/\b(ja (vem|vai|esta a caminho|chegou|saiu)|a caminho|cade (o )?tecnico|tecnico (nao|ainda nao) (chegou|veio|apareceu)|meu (atendimento|chamado|pedido|agendamento|protocolo)|esta atrasad[oa]|atrasou|nao chegou|ainda nao veio|protocolo|acompanhar|andamento do (chamado|pedido|atendimento)|ninguem apareceu|ninguem veio)\b/],
+  ['cancel',/\b(cancelar|cancela|cancelamento|desmarcar|desmarca|nao preciso mais|desisti|desistir|nao quero mais|esquece (tudo|isso|o agendamento|o servico)|deixa pra la)\b/],
+  ['exception',/\b(nao tem (ninguem|tecnico)|ninguem atende (ai|ali|la)|deslocamento|pagar (a )?(viagem|taxa)|abre (uma )?excecao|abrem (uma )?excecao|excecao|quebrar (o|um) galho|mesmo assim|nem se)\b/],
+  ['contract',/\b(contratar manutencao|manutencao (mensal|trimestral|periodica|semestral)|contrato|contratos|plano de manutencao|mensalidade|pmoc|plano mensal|avenca)\b/],
+  ['trust',/\b(golpe|confiavel|como sei que|e seguro|empresa de verdade|existe mesmo|tem cnpj|cnpj de voces|uniforme|identificad[oa]|cracha|estragar mais|danificar|quebrar mais|se ele quebrar|se ele estragar)\b/],
+  ['expensive',/\b(ta caro|muito caro|caro demais|outro lugar cobra|achei mais barato|mais barato em outro|concorrente|cobram menos|cobra menos)\b/],
+  ['worth',/\b(vale a pena|compensa|compro outra|comprar outra|comprar outro|troco por|mais barato (consertar|trocar|comprar)|consertar ou (trocar|comprar))\b/],
+  ['inverter',/\b(inverter ou convencional|convencional ou inverter|qual (e )?melhor.{0,20}(ar|split)|inverter vale|vale mais a pena)\b/],
+  ['used',/\b(usad[oa]|de segunda mao|seminov[oa])\b/],
+  ['sales',/\b(vende|vendem|venda|vendas|comprar|compra de|comprar de|trocar por (um )?(novo|nova)|preco de (uma )?(geladeira|freezer|ar) nov[ao])\b/],
+  ['nofechar',/\b(se (eu )?nao (fechar|aprovar|quiser|gostar|topar|fechasse)|nao (tiver|tem|der) conserto|nao compensar|se nao compensar|se eu nao aceitar)\b/],
+  ['diff',/\bdiferenca (entre|de) (a )?(limpeza|higienizacao|manutencao|preventiva|visita|conserto)\b/],
+  ['phone',/\(?\b\d{2}\)? ?9?\d{4}[- ]?\d{4}\b/],
+  ['company',/\b(voces sao (a|o|da|do) [a-z]+|nome da empresa|qual e a empresa|qual empresa|de qual empresa|nome da loja)\b/],
+  ['cause',/\b(pode ser|seria|sera que|sera)( que)? (e |sera )?(o |a |um |uma |os |as )?(dreno|gas|compressor|termostato|capacitor|placa|filtro|sujeira|vazamento|ventilador|resistencia|sensor|borracha|fiacao|energia|tomada|disjuntor)\b/],
+  ['danger',/\b(perigoso|perigo|e arriscado|risco|pode explodir|pode dar choque|pode pegar fogo|posso continuar usando|seguro usar|e seguro)\b/],
+  ['english',/\b(how much|do you|can you|i need|my fridge|my ac|air conditioner|repair|the|please|where|what|price|is a visit)\b/],
+  ['advice',/\b(o que (eu )?faco|o que posso fazer|posso fazer (algo|alguma coisa)|enquanto isso|resolver sozinh[oa]|que faco|o que fazer|alguma dica|tem dica|devo desligar|posso (usar|ligar|continuar usando))\b/],
+  ['resched',/\b(remarcar|remarca|reagendar|reagenda|mudar (o )?(horario|dia|data)|trocar (o )?(horario|dia|data)|outro (dia|horario)|adiar|alterar (o )?(horario|dia|data)|passar pra outro|mudar a visita|mudar o agendamento|pode ser outro|nao vou poder|(pode|da pra|dava pra|queria) (mudar|trocar|passar|remarcar) (pra|para|o dia|a visita|a data)|(mudar|trocar|passar|remarcar) (pra|para) (segunda|terca|quarta|quinta|sexta|sabado|amanha|outro|semana))\b/],
+  ['rude',/\b(idiota|burro|burra|imbecil|lixo|inutil|merda|porcaria|bosta|otario|otaria|palhaco|palhacada|puta|caralho|porra|pqp|vtnc|vsf|fdp|desgraca|ridiculo|ridicula|retardad[oa]|estupid[oa]|cretino|incompetente|safado|ladrao|ladroes|vagabundo|droga de|que droga|vai se|cala a boca|babaca|trouxa|tosco|nojo|pessimo atendimento|bot burro|robo burro|nao entende|nao entendeu|nao me entende|nao ajuda|nao serve pra nada|nao sabe nada|nao sabe de nada)\b/],
+  ['slow',/\b(que (atendimento )?(lento|demora|demorado)|atendimento (lento|demorado)|(vcs|voces) (demoram|demora|estao demorando|sao lentos|sao demorados|sao muito demorados|sao muito lentos)|demoram? (muito )?(pra|para) (responder|atender|me atender)|demorou (pra|para) responder|sao (muito )?(lentos|demorados)|muito demorad[oa]|esta demorando|ta demorando)\b/],
+  ['complaint',/\b(reclama|reclamacao|reclamar|pessimo (atendimento|servico)|horrivel (atendimento|servico)|servico (e |foi )?(pessimo|horrivel|uma porcaria)|ngm responde|ngm atende|mandei (msg|mensagem|mensagens)|ja mandei|absurdo|descaso|vergonha|procon|enganad[oa]|golpe|nao resolveu|nao consertou|voltou a (dar|estragar|quebrar|pingar)|mal feito|mal atendid[oa]|demora(ram)? demais|ninguem (atende|responde)|processar|processo|insatisfeit[oa]|decepcion|fui lesado|prejuizo)\b/],
+  ['thanks',/\b(tmj|brigado|obrigado|valeu|agradeco|agradecido|grato|thanks|muito obrigado|show de bola)\b/],
+  ['bye',/\b(tchau|ate mais|ate logo|ate amanha|falou|abraco|ate breve|boa noite pra voce|fui)\b/],
+  ['howareyou',/\b(tudo bem|tudo certo|como (voce )?(esta|vai|anda)|como vc esta|beleza\?|suave)\b/],
+  ['greeting',/^(alo+|alou|oi+|ola+|opa|e ai|eai|fala|salve|hey|hello|oie|bom dia|boa tarde|boa noite|bdia|boa noite|bom dia|oii+|oi oi|eae|eai)\b/],
+  ['robot',/\b(voce e (um )?(robo|bot|ia|maquina|humano|pessoa|gente|real|de verdade|atendente)|e (um )?(robo|bot)\b|tem alguem ai|(isso|esse|essa) e (um )?(robo|bot)|robo\b|chatbot|inteligencia artificial|voce e uma ia|e ia\b|e automatico|automatica|resposta automatica|ta falando com (um )?(robo|maquina)|com quem estou falando|voce e real|vc e gente|e gente|voce e gente|e uma pessoa|e pessoa)\b/],
+  ['whois',/\b(quem e voce|quem e vc|qual (e )?(o )?seu nome|como (voce )?se chama|seu nome|quem fala|com quem (eu )?falo|quem esta falando|qual o nome)\b/],
+  ['joke',/\b(piada|conta uma|me faz rir|conta algo engracado|me conta uma)\b/],
+  ['oos',/\b(maquina de lavar|lavadora|lava e seca|lava roupa|lava louca|micro ?ondas|microondas|fogao|forno|cooktop|televisao|tv|celular|computador|notebook|carro|moto|automotivo|aquecedor|chuveiro|torneira|encanamento|eletricista|pedreiro|pintor|cortina|sofa|dedetiz|gas de cozinha|bebedouro|purificador|ventilador|exaustor|coifa|secadora|liquidificador|aspirador|ferro de passar|cafeteira|geladeira de carro|ar do carro|ar de carro|cooler|climatizador de agua|aquecimento|lareira|piscina|cerca eletrica|cameras?|alarme|portao eletronico|internet|wifi|impressora|bicicleta|jardinagem|grama|telhado|vazamento de cano|cano)\b/],
+  ['jobs',/\b(vaga|vagas|emprego|trabalhar (com|ai|ai na|pra|para) voces|trabalhar na|contratando|curriculo|estagio|oportunidade de trabalho|procuro trabalho|sou tecnico)\b/],
+  ['chitchat',/\b(previsao do tempo|vai chover|chuva|futebol|jogo do|politica|noticia|namorad[oa]|bitcoin|loteria|signo|religiao|quanto e \d|capital d[aoe]|presidente|filme|musica|receita de|que dia e hoje|que horas sao)\b/],
+  ['book',/\b(quero (a |uma |fazer )?(limpeza|higienizacao|instalacao|manutencao|revisao|recarga|conserto)|agend\w*|marc(ar|a|o|e|am)\b|visita|vir\b|venha\w*|vem\b|mandar (um|o|alguem)|manda (um|o|alguem)|mande|enviar (um|o)|enviem|preciso de (um )?(tecnico|conserto|atendimento|visita|ajuda)|quero (um )?(tecnico|conserto|atendimento|orcamento|visita|contratar|fechar)|chamar (um )?tecnico|chamar (o )?atendimento|solicitar|reservar|disponibilidade|disponivel|tem (horario|vaga|tecnico|encaixe)|encaixe|encaixar|pode(m)? (ir|passar|vir)|contratar|fechar (o servico|servico|negocio)|quero fazer|fazer (a )?(limpeza|instalacao|manutencao|revisao|conserto)|quero (limpar|instalar|consertar|arrumar|revisar|higienizar)|preciso (limpar|instalar|consertar|arrumar|revisar|higienizar|de manutencao|de limpeza|de instalacao)|vamos agendar|bora marcar|quero agendar|pode agendar|me atende|me atendem|atendem hoje|atende hoje|vao hoje|vem hoje|tem pra hoje|pra hoje|ainda hoje)\b/],
+  ['price',/\b(quanto|preco|precos|valor|valores|custa|custam|custo|cobra|cobram|cobrar|orcamento|tabela|a partir de|barato|caro|taxa|cobrad[oa]|mao de obra|fica em quanto|sai (por )?quanto|e gratis|gratis|de graca|sem custo|sem compromisso|paga quanto|pago quanto|investimento|quanto fica|quanto sai|quanto e|quanto vai|em media|media de preco|faixa de preco|mais ou menos quanto|base de preco|ideia de preco|ideia de valor|base de valor|uma base)\b/],
+  ['hours',/\b(horario|horarios|que horas|funciona|funcionam|abre|abrem|fecha|fecham|aberto|aberta|expediente|ate que horas|a que horas|24 ?h|vinte e quatro|plantao|atende (aos|no|na|de|em) (sabado|domingo|feriado|fim de semana|noite|madrugada|feriados)|atendem (aos|no|na|de|em) (sabado|domingo|feriado|fim de semana|noite|madrugada|feriados)|atende (sabado|domingo|feriado|a noite|de noite)|atendem (sabado|domingo|feriado|a noite|de noite)|trabalham (aos|no|na|de) (sabado|domingo|feriado)|(atende|atendem|trabalham|abrem|abre|funciona|funcionam|tem atendimento)( [a-z]+){0,3} (no |aos |de )?fim de semana|fora do horario|depois do horario|fora do expediente|(tem|ha) atendimento (aos |no |de |em |nos |na )?(sabado|domingo|feriado|noite|madrugada|fim de semana)s?)\b/],
+  ['area',/\b(atende|atendem|atendimento (em|no|na|nos|nas)|atuam|vao (ate|no|na|em|a)|vem (ate|no|na|em|pra|para)|chegam (ate|no|na|em)|cobrem|cobertura|regiao|longe|perto|vai ate|tem tecnico (na|no|em|pra|perto)|zona (sul|norte|leste|oeste)|atendem aqui|atende aqui|vao la|vao ai|vem aqui|vem la|rodam|rota)\b/],
+  ['warranty',/\b(garantia|garante|garantem|garantido|e se (voltar|estragar|quebrar|der problema|nao resolver)|voltar a (dar|estragar|quebrar)|assegura|garantir|prazo de garantia|tem garantia)\b/],
+  ['payment',/\b(pagamento|pagar|pago|paga|pix|cartao|credito|debito|parcel\w*|dinheiro|boleto|a vista|forma de pag\w*|formas de pag\w*|maquininha|transferencia|cheque|entrada|aceita(m)? cartao|sinal|adiantad[oa]|antecipad[oa]|pagar depois|pagar antes|na hora)\b/],
+  ['discount',/\b(desconto|promocao|fazer mais barato|ficar mais barato|abatimento|negociar|melhor preco|baixar o preco|cupom|indicacao|indico|fazer um precinho|fazer um preco|desconto a vista|faz mais barato|abate|combo)\b/],
+  ['invoice',/\b(nota fiscal|nf|nfe|recibo|cnpj|fatura|comprovante|nota)\b/],
+  ['duration',/\b(quanto tempo|demora|demorado|leva (quanto|muito|quantas)|prazo|em quanto tempo|duracao|quantas horas|mesmo dia|no mesmo dia|rapido|rapidinho|resolve na hora|resolve no dia|na hora|ficar pronto|fica pronto)\b/],
+  ['parts',/\b(peca|pecas|originais?|paralela|paralelas|usada|usadas|pecas novas|marca da peca|peca original|trocam peca|tem peca)\b/],
+  ['contact',/\b(telefone|fone|celular|ligar|numero|contato|email|e mail|instagram|site|redes sociais|facebook|whatsapp|fixo|ligacao)\b/],
+  ['address',/\b(endereco|onde (voces )?(ficam|fica|estao|e a|voces estao)|localizacao|sede|loja fisica|como chego|ponto de referencia|vou ate (ai|la|voces)|levar (o|a|ele|ela)|posso levar|deixar (la|ai)|trazer|retirada|busca|buscam|buscar|pegam|pega (o|a)|oficina|laboratorio|assistencia tecnica)\b/],
+  ['commercial',/\b(fazem|atendem|atende|trabalham com|tem|fazer|atuam em|atendem em) (servico |atendimento |servicos )?(comercial|empresa|empresas|comercio|condominio|condominios)\b/],
+  ['howworks',/\b(como funciona|como (e|eh) (o|a) (atendimento|servico|processo|visita)|como (voces )?trabalham|passo a passo|o que acontece na visita|como (e|eh) a visita|como (faco|fazer|faz) (pra|para)|como contratar|como solicitar|como (e|eh) feito)\b/],
+  ['brands',/\b(marca|marcas|trabalham com|trabalha com|mexem com|mexe com|aceitam (a |as )?marcas?|consertam (a |o )?(marca|brastemp|consul|electrolux|samsung|lg|midea|springer|daikin|panasonic|philco|elgin|fujitsu|gree|carrier|tcl|agratto|komeco|hitachi)|trabalham (a |as )?marcas?)\b/],
+  ['services',/\b(servicos|fazem|trabalham|voces (fazem|consertam|instalam|limpam|trabalham)|consertam|instalam|limpam|ramo|especialidade|o que (voce|voces) fazem|atuam com|tem (servico|instalacao|manutencao|limpeza)|pra que serve|quais servicos|tipos de servico|fazem (a )?(instalacao|limpeza|manutencao|conserto|recarga))\b/]
+];
+const ACKRE=/^(ok|okay|blz|beleza|certo|entendi|entendido|combinado|show|fechado|perfeito|otimo|legal|massa|top|esta bom|ta bom|tranquilo|uhum|aham|sei|ah esta|ah entendi|boa|isso|certinho|bacana|maravilha|excelente|joia|valeu|ate|tendi|ta|esta|hmm|hm|ah|ah ta|ata|uai|sim ok|ok sim|ok obrigado|ok valeu|ok entendi|entendi obrigado|combinado obrigado|aguardo|ok aguardo|no aguardo|fico no aguardo|fico aguardando|aguardando|ok no aguardo|ta bom aguardo|estou aguardando|ok fico aguardando|obg|vlw|blz obrigado|ok blz|ok beleza|ta otimo|ta perfeito|ta certo|ta joia|tudo certo|ta tudo certo|esta otimo|esta perfeito|esta certo|otimo obrigado|perfeito obrigado|ta combinado|esta combinado)[ !?.]*$/;
+const YESRE=/^(sim|claro|com certeza|pode|pode sim|pode ser|quero|quero sim|isso mesmo|exato|positivo|bora|vamos|vamos sim|manda ver|por favor|ok pode|pode sim por favor|pode ser sim|sim por favor|sim pode|sim quero|aham|uhum|quero sim por favor|pode agendar|pode marcar|sim claro|claro que sim|obvio|lógico|logico|sim sim|s|yes|ss)[ !?.]*$/;
+const NORE=/^(nao|nao obrigado|nao precisa|agora nao|depois|deixa|nada|nao quero|nenhum|ainda nao|por enquanto nao|so isso|so isso mesmo|nao so isso|e so isso|nao nao|nao por enquanto|nao precisa nao|nao obrigado ta|nope|nao valeu|nao ta bom|nao por ora|era so isso|nao era so isso|por hora nao|nada nao|nada mais)[ !?.]*$/;
+const LAUGHRE=/^(k+|ha(ha)+h?|rs+(rs)*|kk+|hehe|haha|lol|kkk+|aha+h?|hihi|rsrs+|😂|🤣)[ !.]*$/;
+
+function detect(t,low,X,st){
+  const found=[];
+  for(const [id,re] of RULES){const m=re.exec(t);if(m)found.push({id,pos:m.index});}
+  const ids=()=>found.map(f=>f.id);
+  const rm=id=>{const i=found.findIndex(f=>f.id===id);if(i>=0)found.splice(i,1)};
+  const hasI=id=>found.some(f=>f.id===id);
+  // mini-regras de desambiguação
+  if(hasI('rude')&&hasI('complaint'))rm('rude');
+  if(hasI('jobs'))rm('book');
+  if(X.sympt.includes('safety'))rm('danger');
+  if(hasI('cancel')&&hasI('status'))rm('status');
+  if(hasI('trust')){rm('complaint');rm('invoice');rm('rude')}
+  if(hasI('expensive')){rm('price');rm('discount')}
+  if(hasI('worth')){rm('price');rm('discount');rm('services');rm('book')}
+  if(hasI('inverter')){rm('services');rm('book');rm('price')}
+  if(hasI('used')){rm('parts');rm('services')}
+  if(hasI('discount')&&hasI('price')&&/\b(quanto|valor|custa|sai)\b/.test(t)){}
+  if(!found.length&&/\b(ajuda|ajudar|socorro|help)\b/.test(t))found.push({id:'help',pos:0});
+  if(!found.length&&/\b(confirma|confirmado|confirmou|esta confirmado)\b/.test(t))found.push({id:'confirm',pos:0});
+  if(hasI('exception')){rm('payment');rm('price');if(!(X.local&&X.local.tipo==='fora')&&!(st.local&&st.local.tipo==='fora')&&!/\b(londrina|ponta grossa|maringa|fora|longe|litoral|interior|cascavel)\b/.test(t)&&!st.lastFora)rm('exception');}
+  if(hasI('contract')){rm('services');rm('price');rm('payment');if(!/\b(agendar|marcar|visita|quero agendar)\b/.test(t))rm('book')}
+  if(hasI('sales')&&!X.eqs.length&&!/\b(equipamento|aparelho|peca)\b/.test(t))rm('sales');
+  if(hasI('sales')){rm('parts');rm('book')}
+  if(hasI('nofechar')){rm('price');rm('book')}
+  if(hasI('phone')){rm('contact');rm('price');rm('payment')}
+  if(hasI('slow')){rm('duration');rm('rude');rm('complaint')}
+  if(hasI('hours')&&hasI('area')&&!X.local)rm('area');
+  if(hasI('discount')&&hasI('payment')&&!/\b(forma|formas|aceita|aceitam|cartao|parcel\w*|boleto|dinheiro)\b/.test(t))rm('payment');
+  if(hasI('brands')&&hasI('payment'))rm('brands');
+  if(!hasI('price')&&/\b\d{4,5} btus?\b/.test(t)&&st.lastIntents&&st.lastIntents.includes('price'))found.push({id:'price',pos:0});
+  if(hasI('whois')&&/\b(nome da empresa|qual e a empresa|qual empresa|de qual empresa|como se chama a empresa|nome de voces|nome da loja)\b/.test(t)){rm('whois');found.push({id:'company',pos:0})}
+  if(hasI('cancel')&&X.when&&!/\b(cancelar|cancela|desmarcar|desisti|nao preciso mais|nao quero mais)\b/.test(t))rm('cancel');
+  if(hasI('price')&&hasI('duration')&&/\bquanto tempo\b/.test(t)&&!/\b(preco|valor|custa|cobra|orcamento|dinheiro|reais)\b/.test(t))rm('price');
+  if(hasI('area')&&!X.local&&X.marca&&/\btecnico (pra|para)\b/.test(t))rm('area');
+  if(hasI('services')&&found.length>1&&!/\b(quais|que) servicos?|o que (voce|voces) fazem|servicos (que|de)\b/.test(t))rm('services');
+  if(hasI('human')&&hasI('contact')&&/\b(me liga|ligar pra mim|me ligue|ligar (pra|para) mim|ligacao)\b/.test(t))rm('contact');
+  if(hasI('price')&&hasI('discount')&&!/\b(quanto|valor|custa|sai|fica)\b/.test(t))rm('price');
+  if(hasI('price')&&hasI('payment')&&!/\b(quanto|preco|valor|custa|orcamento|cobra)\b/.test(t))rm('price');
+  if(hasI('payment')&&hasI('invoice')&&!/\bnota fiscal|nf|cnpj|recibo\b/.test(t))rm('invoice');
+  if(hasI('invoice')&&!/\b(nota fiscal|nf|nfe|recibo|cnpj|fatura|comprovante|nota)\b/.test(t))rm('invoice');
+  if(hasI('invoice')&&/\b(nota|nf)\b/.test(t)&&!/\b(nota fiscal|nf|nfe|recibo|cnpj|fatura|comprovante|emite|emitem|emitir|dao nota|da nota|com nota|tem nota)\b/.test(t))rm('invoice');
+  if(hasI('hours')&&hasI('area')&&/\b(atende|atendem)\b/.test(t)&&/\b(sabado|domingo|feriado|noite|fim de semana)\b/.test(t)&&!X.local)rm('area');
+  if(hasI('hours')&&X.when&&!/\b(horario de funcionamento|que horas|abre|abrem|fecha|fecham|expediente|ate que horas|a que horas|funciona|funcionam|24 ?h|atendimento (aos |no |de |em |nos |na )?(sabado|domingo|feriado)|atende (aos |no |de |em |nos |na )?(sabado|domingo|feriado)|atendem (aos |no |de |em |nos |na )?(sabado|domingo|feriado))\b/.test(t)&&!/\bfim de semana\b/.test(t)){if(!/\b(fora do horario|depois do horario|apos o horario|fora do expediente)\b/.test(t)){rm('hours');if(!hasI('book'))found.push({id:'book',pos:0})}}
+  if(hasI('hours')&&/\bfim de semana\b/.test(t)&&!/\b(agendar|marcar|visita|quero)\b/.test(t)){}
+  if(hasI('book')&&hasI('price')&&/\b(visita|diagnostico|avaliacao)\b/.test(t)&&/\b(gratis|de graca|cobra|cobram|custa|taxa|paga|pago|custo|quanto)\b/.test(t)&&!/\b(agendar|marcar|quero|preciso|pode|vem|venha|mande|manda)\b/.test(t))rm('book');
+  if(hasI('book')&&hasI('price')&&/\borcamento\b/.test(t)&&!/\b(agendar|marcar|visita|vir|venha|tecnico|quero (um )?tecnico)\b/.test(t))rm('book');
+  if(hasI('services')&&(hasI('price')||hasI('book')||hasI('howworks')))rm('services');
+  if(hasI('services')&&!X.svc.length&&!X.eqs.length&&/\btrabalham\b/.test(t)&&!/\b(servico|servicos|fazem|ramo|especialidade|o que|consertam|instalam|limpam)\b/.test(t))rm('services');
+  if(hasI('brands')&&!/\b(marca|marcas|trabalham com|trabalha com|mexem com|mexe com|aceitam)\b/.test(t)&&!X.marca)rm('brands');
+  if(X.marca&&!hasI('brands')&&/\b(atend|consert|trabalh|fazem|mexe|arrum|aceit|pegam|tecnico|assistencia)\w*/.test(t)&&!hasI('services')&&!hasI('area'))found.push({id:'brands',pos:t.indexOf(X.marca)});
+  if(hasI('address')&&/\bassistencia tecnica\b/.test(t)&&/\b(visita|casa|domicilio|vem|vir|venha)\b/.test(t))rm('address');
+  if(hasI('howworks')&&hasI('book'))rm('howworks');
+  if(hasI('oos')&&(X.eqs.length||X.sympt.length&&false)){ // ex: "ar do carro" ainda é oos; mas "ventilador do ar" etc
+    if(!/\b(carro|automotivo|moto)\b/.test(t))rm('oos');
+  }
+  if(hasI('oos')&&X.eqs.length&&/\b(carro|automotivo)\b/.test(t)){}
+  if(hasI('area')&&hasI('book')&&X.local&&/\b(vem|vao|vir|ir)\b/.test(t)&&!/\b(atende|atendem|atuam|regiao|cobertura|cobrem)\b/.test(t))rm('area');
+  if(hasI('duration')&&/\b(rapido)\b/.test(t)&&hasI('book')&&!/\b(quanto tempo|demora|prazo)\b/.test(t))rm('duration');
+  if(hasI('duration')&&/\bna hora\b/.test(t)&&!/\b(quanto tempo|demora|prazo|resolve|mesmo dia|ficar pronto|fica pronto)\b/.test(t))rm('duration');
+  if(hasI('greeting')&&hasI('howareyou')&&t.split(' ').length<=6){rm('howareyou');found.push({id:'howareyou',pos:1})}
+  if(hasI('ack')&&found.length>1)rm('ack');
+  if(hasI('thanks')&&hasI('bye'))rm('bye');
+  if(hasI('contact')&&hasI('human')&&/\b(falar|atendente|pessoa)\b/.test(t))rm('contact');
+  if(hasI('contact')&&/\bwhatsapp\b/.test(t)&&!/\b(numero|telefone|ligar|contato|email|instagram|site|fixo|fone)\b/.test(t))rm('contact');
+  if(hasI('contact')&&/\b(ligar|ligacao)\b/.test(t)&&!/\b(numero|telefone|contato|fone|posso ligar|pode ligar|podem ligar|prefiro ligar|vou ligar|queria ligar|por ligacao|ligacao|ligar pra voces|ligar pra ai)\b/.test(t))rm('contact');
+  if(hasI('parts')&&!/\b(peca|pecas|originais?|paralela|paralelas|usada|usadas)\b/.test(t))rm('parts');
+  if(hasI('parts')&&/\busad[oa]s?\b/.test(t)&&X.eqs.length&&/\b(comprar|compro|vendem|vende|vender|venda|compram|compra)\b/.test(t)){rm('parts');found.push({id:'oos',pos:0})}
+  if(!found.length&&!st.booked&&/\?\s*$/.test(low)&&X.when&&!X.local&&!X.eqs.length&&!X.sympt.length)found.push({id:'hours',pos:0});
+  return found.sort((a,b)=>a.pos-b.pos).map(f=>f.id);
+}
+
+// ------------------------------------------------- textos de sintomas
+const SYMTXT={
+ fridge:{
+  notcool:{c:'falta de gás por algum vazamento, defeito no termostato ou no compressor, ou ventilador interno parado',t:'Enquanto isso, evita abrir muito a porta pra conservar os alimentos e confere se a borracha da porta está vedando bem.'},
+  ice:{c:'falha no sistema de degelo (resistência ou sensor) ou borracha da porta ruim, deixando entrar ar úmido',t:'Não tira o gelo com faca ou objeto pontudo, pra não furar a tubulação 😅'},
+  overfreeze:{c:'termostato ou sensor de temperatura desregulado',t:'Dá pra tentar baixar um pouco o ajuste do termostato, mas se continuar, vale o técnico olhar.'},
+  leak:{c:'dreno de degelo entupido ou bandeja de evaporação com problema',t:'Seca o chão pra ninguém escorregar e, se conseguir, vê se não tem sujeira tampando o dreno no fundo.'},
+  noise:{c:'ventilador interno, compressor ou alguma peça solta ou desnivelada',t:'Vê se está nivelada e sem encostar na parede. Se for um zumbido forte e contínuo, vale agendar logo.'},
+  smell:{c:'alimento esquecido, dreno com resíduo ou falta de higienização',t:'Esvazia, lava por dentro com água e bicarbonato e deixa aberta um tempinho. Se persistir, a higienização com técnico resolve.'},
+  nopower:{c:'placa eletrônica, relé/protetor térmico ou compressor',t:'Antes, confere se a tomada e o disjuntor estão ok 😉 Se estiverem, melhor não ficar tentando ligar várias vezes.'},
+  turnsoff:{c:'protetor térmico, compressor ou problema na rede elétrica',t:'Se o disjuntor está desarmando, é melhor deixar desligada da tomada até o técnico avaliar.'},
+  seal:{c:'borracha de vedação ressecada ou porta desalinhada, que costuma ser uma troca simples',t:'Dá pra testar com uma folha de papel presa na porta fechada: se sair fácil, a vedação já era.'},
+  error:{c:'sensor, placa ou módulo eletrônico, e depende do modelo',t:'Se puder, me diz a marca e o código que aparece, que o técnico já vai preparado.'},
+  generic:null
+ },
+ ac:{
+  notcool:{c:'filtro e evaporadora sujos, falta de gás ou capacitor/compressor com defeito',t:'Confere se está no modo frio, com a temperatura baixa, e se o filtro está limpo (o ideal é lavar a cada 15 a 30 dias).'},
+  leak:{c:'dreno entupido, evaporadora suja ou instalação com caimento errado',t:'Pode molhar parede e piso, então vale não deixar ligado muito tempo assim.'},
+  noise:{c:'ventilador da evaporadora ou da condensadora, fixação solta ou sujeira acumulada',t:'Se parecer algo batendo ou raspando, é melhor desligar até o técnico ver.'},
+  smell:{c:'mofo e bactérias acumulados na evaporadora e nos filtros',t:'Uma higienização completa resolve na maioria dos casos 😉 Enquanto isso, lava o filtro com água e sabão neutro.'},
+  nopower:{c:'bateria do controle, disjuntor, placa eletrônica ou capacitor',t:'Testa trocar as pilhas do controle e confere se o disjuntor não caiu.'},
+  ice:{c:'falta de gás ou filtro muito sujo, que deixa a evaporadora congelar',t:'Desliga o modo frio e deixa só o ventilador ligado por umas horas pra descongelar, assim não força o compressor.'},
+  turnsoff:{c:'sensor, capacitor ou superaquecimento da condensadora',t:'Confere se a condensadora (a parte de fora) está com espaço livre e sem sujeira.'},
+  error:{c:'sensor, placa ou comunicação entre as unidades, e depende da marca',t:'Se puder, me diz a marca e o código ou quantas vezes a luz pisca, que o técnico já vai preparado.'},
+  airflow:{c:'filtro entupido ou turbina da evaporadora suja',t:'Lava o filtro e vê se melhora; se não, a limpeza completa costuma resolver.'},
+  remote:{c:'pilhas fracas ou controle com defeito',t:'Troca as pilhas primeiro; se o aparelho liga pelo botão, o problema é só o controle.'},
+  overfreeze:null,seal:null,generic:null
+ }
+};
+const SYM_OPEN=['Poxa, que chato isso 😕','Imagino o transtorno 😕','Entendi! Vamos resolver isso.','Ah, isso incomoda mesmo.','Hum, entendi 🤔','Beleza, já tenho uma ideia do que pode ser.'];
+const SYM_BODY=['Pelo que você descreveu, pode ser {c}.','Esse sintoma costuma vir de {c}.','Normalmente isso vem de {c}.','O mais comum nesse caso é {c}.'];
+
+function symptomParts(st,kinds,e,short,X){
+  const out=[];const f=EQ[e].fam;
+  const art=eqArt(e);
+  const ks=kinds.filter(k=>k!=='safety');
+  if(!ks.length)return out;
+  let k=ks[0];
+  if(k==='generic'){
+    st.pending='problem';st.askedProblem=true;
+    out.push({text:pick(st,'gen',['Entendi 😕 Me conta um pouco mais: o que está acontecendo exatamente com '+art+'? Por exemplo: não gela, pinga água, faz barulho, não liga...','Certo! Pra eu te orientar melhor, o que '+art+' está fazendo? (não gela, vaza água, faz barulho, cheiro ruim, não liga...)']),chips:f==='ac'?['Não gela','Pinga água','Faz barulho','Cheiro ruim','Não liga']:['Não gela','Pinga água','Faz barulho','Cheiro ruim','Não liga']});
     return out;
   }
-  if(!st.local){
-    st.pending='local';
-    out.push(R((st.quando?'Anotei a preferência: '+st.quando+' ✅\n':'Perfeito! ')+'Pra agendar a visita técnica '+prep(st)+equipTxt(st)+', me passa o bairro ou a cidade, por favor?'));
+  let d=SYMTXT[f][k];if(!d&&f==='ac'&&k==='overfreeze')d=SYMTXT.ac.notcool;
+  if(!d)d=SYMTXT[f].notcool;
+  if(k==='error'&&(X&&(X.marca||st.marca||/\b[efhpc]\d{1,2}\b/.test(X.t||''))))d={c:d.c,t:'Já anoto a marca e o código pra o técnico ir preparado 👍'};
+  if(k==='nopower'&&f==='ac'&&/controle (ta |esta )?(ok|bom|funcionando|funciona)|pilha/.test((X&&X.t)||''))d={c:'disjuntor, placa eletrônica ou capacitor',t:'Confere se o disjuntor não caiu e se a tomada tem energia (um aparelho ligado na mesma tomada ajuda a testar).'};
+  const key=k+':'+f;
+  const second=ks[1]&&SYMTXT[f][ks[1]]?SYMTXT[f][ks[1]]:null;
+  if(st.saidSym[key]){
+    out.push({text:pick(st,'symrep',['Como comentei, '+d.c.replace(/^./,m=>m.toLowerCase())+' costuma ser a causa; só o técnico confirma na visita.','Isso mesmo que falei: pode ser '+d.c+'. A confirmação vem na avaliação do técnico.'])});
     return out;
   }
-  if(st.local.tipo==='fora'){
-    out.push(R('Poxa, '+st.local.nome+' fica fora da nossa área de atendimento, que é Curitiba e a região metropolitana 😕 Se quiser, posso chamar um atendente da equipe pra ver se conseguimos indicar alguém.',['Falar com um atendente']));
-    return out;
-  }
-  if(!st.quando){
-    st.pending='quando';
-    out.push(R('Ótimo, atendemos '+st.local.nome+' ✅\nQual dia e período ficam melhores pra visita técnica?',['Amanhã de manhã','Amanhã à tarde','Sábado de manhã']));
-    return out;
-  }
-  st.pending=null;st.mode='agendado';
-  const quando=st.quando;
-  out.push(R('Anotado! ✅\n• Equipamento: '+(equipTxt(st)==='a confirmar na visita'?'a confirmar na visita':equipTxt(st)+(st.comercial?' (comercial)':''))+'\n• Local: '+st.local.nome+'\n• Preferência: '+quando+'\n\nVou passar pra equipe confirmar o horário com você por aqui. Na visita, o técnico avalia o equipamento e passa o orçamento antes de começar o serviço 👍',['Falar com um atendente','Tenho outra dúvida']));
+  st.saidSym[key]=true;
+  const body=pick(st,'symbody',SYM_BODY).replace('{c}',d.c);
+  const extra=second?' O outro sintoma que você citou ('+SYM_LABEL[ks[1]]+') o técnico também confere junto.':'';
+  out.push({text:(short?'Sobre '+art+', '+body.replace(/^./,m=>m.toLowerCase()):pick(st,'symopen',SYM_OPEN)+' '+body)+(short?'':extra)});
+  if(!short)out.push({text:d.t+' '+pick(st,'sotec',['Só o técnico confirma a causa na visita, tá? 🙂','Mas quem confirma mesmo é o técnico, com o aparelho aberto.','(É só uma estimativa: o diagnóstico fica com o técnico.)','A causa certa só aparece na avaliação.'])});
   return out;
+}
+
+// -------------------------------------------------------------- preços
+const PRC={
+  visita:'R$ 90',
+  ac:{limpeza:'R$ 150',instalacao:'R$ 350',gas:'R$ 220',preventiva:'R$ 180',desinstalacao:'R$ 120',conserto:'R$ 180'},
+  fridge:{limpeza:'R$ 130',gas:'R$ 250',conserto:'R$ 180',preventiva:'R$ 160'}
+};
+const PNOTE=' (valores de exemplo desta demo)';
+function priceParts(st,X,t,eqs){
+  const e=(X.eqs[0])||prim(st);const f=e?EQ[e].fam:null;
+  const svcs=X.svc.length?X.svc.slice():(st.svc?[st.svc]:[]);
+  const syms=X.sympt.length?X.sympt:st.sintomas;
+  const com=X.comercial||st.comercial;
+  const out=[];
+  const note=st.v.pnote?' (exemplo)':PNOTE;st.v.pnote=1;
+  const visitOnly=/\b(visita|diagnostico|avaliacao)\b/.test(t)&&/\b(gratis|de graca|cobra|cobram|cobrad[oa]|custa|taxa|paga|pago|custo|quanto|valor|preco)\b/.test(t)&&(!svcs.length||/\b(so|apenas|somente) (a|da|de|o) (visita|diagnostico|avaliacao)\b/.test(t));
+  const free=/\b(gratis|de graca|sem custo|sem compromisso)\b/.test(t);
+  if(visitOnly||(free&&!svcs.length)){
+    out.push({text:pick(st,'pvisit',['A visita técnica com diagnóstico sai a partir de R$ 90 😊 E se você fechar o serviço, esse valor é abatido.','O diagnóstico na visita custa a partir de R$ 90, e é abatido do valor se você aprovar o serviço 😉'])});
+    out.push({text:'O técnico passa o orçamento fechado antes de começar, então sem surpresa no final.'+note});
+    return out;
+  }
+  const hasSupport=/\b(ja tenho|ja tiver|ja tem|tenho o|tiver o) (o )?(suporte|infra|tubulacao|ponto)\b/.test(t)||/suporte/.test(t);
+  const btu=(t.match(/\b(\d{4,5}) btus?\b/)||[])[1];
+  if(btu&&svcs.length&&!X.svc.length&&st.lastIntents&&st.lastIntents.includes('price')){
+    return [{text:'Pra '+btu+' BTUs '+(+btu>=18000?'o valor costuma subir um pouco (equipamento maior, mais material e mais gente na instalação)':'esse valor de partida costuma servir bem')+', mas o técnico confirma na hora do orçamento 😉'+note}];
+  }
+  if(svcs.length){
+    const lines=[];
+    for(const sv of svcs){
+      const ff=f||(['limpeza','instalacao','desinstalacao','preventiva','gas'].includes(sv)&&!(sv==='limpeza'&&!/\bar\b|split|btu/.test(t))?'ac':'fridge');
+      if(sv==='conserto'){lines.push(null);continue}
+      if(ff==='fridge'&&(sv==='instalacao'||sv==='desinstalacao')){lines.push('• Instalação/mudança: pra geladeira o nosso foco é conserto e manutenção.');continue}
+      const p=PRC[ff][sv]||PRC.ac[sv];
+      const nm={limpeza:ff==='ac'?'Limpeza/higienização de ar-condicionado split':'Higienização de geladeira/freezer',instalacao:'Instalação de ar-condicionado split',gas:'Recarga de gás',preventiva:'Manutenção preventiva',desinstalacao:'Retirada/mudança de ar-condicionado'}[sv];
+      const extra={limpeza:ff==='ac'?' (varia com o tamanho em BTUs)':'',instalacao:' (sem materiais extras)',gas:' (o técnico procura o vazamento antes)',preventiva:'',desinstalacao:''}[sv];
+      if(p)lines.push((svcs.length>1?'• ':'')+nm+' a partir de '+p+extra);
+    }
+    const real=lines.filter(Boolean);
+    if(real.length){
+      out.push({text:(svcs.length===1?pick(st,'pav',['','Boa pergunta! ','']):'Seguem os valores de exemplo:\n')+real.join('\n')+(svcs.length===1?' 😊':'')});
+      out.push({text:'O valor final depende do equipamento e da situação, e o técnico passa o orçamento antes de começar.'+note});
+    }
+    if(svcs.includes('conserto')||X.sympt.length){
+      const who=f==='ac'?'em ar-condicionado':f==='fridge'?(e==='geladeira'?'de geladeira':'de '+EQ[e].nome):'de geladeira e ar';
+      out.push({text:'Conserto depende do defeito e das peças, por isso o técnico avalia primeiro (diagnóstico a partir de R$ 90, abatido se fechar) e passa o valor fechado. Reparos '+who+' costumam começar em R$ 180.'+note});
+    }
+    if(hasSupport&&svcs.includes('instalacao'))out.push({text:'Se você já tem suporte e tubulação prontos, o valor tende a ficar menor, e o técnico confirma isso na visita 😉'});
+    return out.slice(0,3);
+  }
+  if(syms.length&&!syms.every(k=>k==='safety')){
+    const who=f==='ac'?'de ar-condicionado':f==='fridge'?(e==='geladeira'?'de geladeira':'de '+EQ[e].nome):'';
+    out.push({text:pick(st,'psym',['Depende da causa 😊 Por isso o técnico avalia primeiro: o diagnóstico sai a partir de R$ 90 (abatido se você fechar o conserto) e ele passa o valor fechado antes de começar.','Aí só vendo a causa 😉 A visita com diagnóstico é a partir de R$ 90 e, se aprovar o conserto, esse valor entra no serviço.'])});
+    out.push({text:'Pra ter uma ideia, reparos '+who+' costumam começar em R$ 180, mas varia com a peça.'+note});
+    return out;
+  }
+  if(com){
+    out.push({text:'Pra comércio o orçamento é feito na visita, porque depende do equipamento e da quantidade 😊 A visita técnica com diagnóstico é a partir de R$ 90.'+note});
+    return out;
+  }
+  if(e){
+    if(f==='ac')out.push({text:'Pro ar-condicionado, alguns valores de exemplo: limpeza a partir de R$ 150, instalação a partir de R$ 350 e recarga de gás a partir de R$ 220.'+note});
+    else out.push({text:'Pra '+eqArt(e).replace(/^[ao] /,'')+', o conserto começa a partir de R$ 180, mas depende do defeito, então o técnico avalia na visita (diagnóstico a partir de R$ 90) e passa o valor fechado.'+note});
+    out.push({text:'Me conta o que está acontecendo ou qual serviço você precisa que eu te passo algo mais certeiro?',chips:f==='ac'?['Limpeza','Instalação','Recarga de gás','Não gela']:['Não gela','Pinga água','Faz barulho']});
+    st.pending='problem';st.askedProblem=true;
+    return out;
+  }
+  out.push({text:pick(st,'pgen',['Depende do que você precisa 😊 Alguns valores de exemplo: limpeza de ar-condicionado a partir de R$ 150, instalação a partir de R$ 350 e conserto de geladeira a partir de R$ 180.','Varia conforme o serviço 😊 Como referência: limpeza de ar a partir de R$ 150, instalação a partir de R$ 350, conserto de geladeira a partir de R$ 180.'])+note});
+  out.push({text:'Qual é o seu caso? Se me contar o equipamento e o que está acontecendo, já te falo algo mais certeiro.',chips:['Meu ar não gela','Geladeira não gela','Limpeza do ar','Instalação do ar']});
+  return out;
+}
+
+// ---------------------------------------------------- respostas de info
+function areaParts(st,X){
+  const L=X.local||st.local;const out=[];
+  if(L&&L.tipo==='fora'){
+    if(/litoral|interior/i.test(L.nome))out.push({text:'Poxa, '+L.nome.toLowerCase()+' fica fora da nossa área por enquanto 😕 Atendemos Curitiba e região metropolitana (São José dos Pinhais, Pinhais, Colombo, Araucária, Fazenda Rio Grande, Campo Largo e outras).'});
+    else out.push({text:pick(st,'forac',['Poxa, '+L.nome+' fica fora da nossa área de atendimento 😕 A gente cobre Curitiba e região metropolitana (São José dos Pinhais, Pinhais, Colombo, Araucária, Fazenda Rio Grande, Campo Largo e outras).','Infelizmente '+L.nome+' não está na nossa área 😕 Atendemos só Curitiba e a região metropolitana.'])});
+    return out;
+  }
+  if(L&&L.tipo==='dentro')return [{text:pick(st,'dentro',['Atendemos sim '+(/^(Centro|Batel|Portão|Xaxim|Hauer|Boqueirão|Cajuru)/.test(L.nome)?'o ':'')+L.nome+' ✅ Cobrimos Curitiba toda e a região metropolitana.','Sim, '+L.nome+' está dentro da nossa área ✅','Atendemos '+L.nome+' sim! Cobrimos Curitiba e região metropolitana 😉'])}];
+  if(L&&L.tipo==='incerto')return [{text:'Não tenho "'+L.nome+'" na minha lista de cabeça, mas atendemos Curitiba e toda a região metropolitana 😉 A equipe confirma pra você se chegamos aí, sem compromisso.'}];
+  st.pending='local';
+  return [{text:'Atendemos Curitiba inteira e a região metropolitana (São José dos Pinhais, Pinhais, Colombo, Araucária, Fazenda Rio Grande, Campo Largo e outras) 😊'},{text:'Qual é o seu bairro ou cidade? Assim já confirmo pra você.'}];
+}
+function hoursParts(st,X,t){
+  const out=[];
+  if(/\b24 ?h|vinte e quatro|plantao|madrugada\b/.test(t)){out.push({text:'Plantão 24h a gente não tem 😅 Atendemos de segunda a sexta, das 8h às 18h, e sábado das 8h às 12h. Urgências fora desse horário a equipe avalia caso a caso.'});return out}
+  if((X.when||{}).dia==='hoje')out.push({text:'Pra hoje a gente tenta encaixar conforme a agenda 😉 Se você agendar agora, a equipe confirma rapidinho se dá.'});
+  out.push({text:pick(st,'hrs',['Atendemos de segunda a sexta, das 8h às 18h, e aos sábados das 8h às 12h 😊','Nosso horário é de segunda a sexta, 8h às 18h, e sábado de manhã (8h às 12h).'])});
+  const w=X.when||{};
+  if(/domingo|feriado/.test(w.dia||'')||/\b(domingo|feriado)\b/.test(t))out.push({text:'Domingo e feriado a gente não atende na rotina, mas se for urgência (tipo câmara fria ou freezer cheio), me conta que eu peço pra equipe avaliar um encaixe 🚨'});
+  else if(/\b(noite|madrugada)\b/.test(t)||w.periodo==='à noite')out.push({text:'À noite a gente não atende na rotina, só em urgências avaliadas pela equipe. Aqui no WhatsApp eu respondo a qualquer hora 😉'});
+  else out.push({text:'Aqui no WhatsApp eu respondo a qualquer hora, e a equipe confirma os horários de visita no expediente.'});
+  return out;
+}
+function servicesParts(st,X){
+  const svcs=X.svc.length?X.svc:(st.svc?[st.svc]:[]);
+  const T={
+    instalacao:'Fazemos sim! Instalação de ar-condicionado split (e retirada ou mudança de lugar). O técnico confere ponto elétrico, dreno e suporte antes de começar.',
+    limpeza:(()=>{const e=X.eqs[0]||prim(st);const ac=(e&&EQ[e].fam==='ac')||/arcondicionado|\bar\b|split/.test(X.t||'');const fr=e&&EQ[e].fam==='fridge';return ac?'Fazemos sim! Limpeza e higienização completa do ar-condicionado: filtros, evaporadora, dreno e condensadora.':fr?'Fazemos sim! Higienização completa de geladeira, freezer e balcões (inclusive comerciais).':'Fazemos! Limpeza e higienização completa de ar-condicionado e também higienização de geladeira e freezer.'})(),
+    gas:'Fazemos recarga de gás, sim 😉 Mas antes o técnico procura o vazamento, porque só recarregar sem corrigir faz o problema voltar.',
+    preventiva:'Fazemos manutenção preventiva residencial e comercial, com contratos periódicos para empresas (inclusive PMOC pra ar-condicionado).',
+    conserto:'Consertamos geladeira, freezer, frigobar, câmara fria e ar-condicionado, residencial e comercial ✅',
+    desinstalacao:'Fazemos a retirada e a mudança de lugar do ar-condicionado, com reinstalação se você quiser.'
+  };
+  if(svcs.length)return svcs.slice(0,2).map(s=>({text:T[s]}));
+  return [{text:'Cuidamos de geladeira, freezer, frigobar, câmara fria/balcões e ar-condicionado, em casa ou no comércio ❄️'},{text:'Os principais serviços:\n• Conserto\n• Instalação e mudança de ar-condicionado\n• Limpeza e higienização\n• Recarga de gás\n• Manutenção preventiva'}];
+}
+function brandsParts(st,X){
+  const e=X.eqs[0]||prim(st);const f=e?EQ[e].fam:null;
+  if(X.marca){const b=BRANDS[X.marca];return [{text:pick(st,'brand',['Sim, '+b+' a gente atende ✅','A '+b+' está na lista, pode mandar 😉','Atendemos '+b+' sim!'])+' O técnico já confere o modelo antes de ir.'}]}
+  const fr='Brastemp, Consul, Electrolux, Samsung, LG, Panasonic, Continental, Midea e outras';
+  const ac='Springer Midea, LG, Samsung, Daikin, Fujitsu, Gree, Elgin, Philco, Carrier, TCL e outras';
+  if(f==='ac')return [{text:'No ar-condicionado atendemos '+ac+' ✅'},{text:'Qual é a marca do seu?'}];
+  if(f==='fridge')return [{text:'Em geladeira e freezer atendemos '+fr+' ✅'},{text:'Qual é a marca da sua?'}];
+  return [{text:'Atendemos a maioria das marcas ✅\n• Geladeira/freezer: '+fr+'\n• Ar-condicionado: '+ac}];
+}
+const JOKES=['Por que a geladeira foi ao psicólogo? Porque tinha muito gelo pra quebrar 😄','Sabe por que o ar-condicionado nunca perde a calma? Porque ele sempre mantém a frieza 😎','O que a geladeira disse pro freezer? "Vem cá que eu te dou um up no frio!" 🥶😂'];
+function oosParts(st,t){
+  if(/\b(carro|automotivo|moto|ar do carro|ar de carro)\b/.test(t))return [{text:'Ar-condicionado de carro a gente não faz 😅 Aqui é só ar-condicionado de ambiente (casa e comércio), geladeira, freezer, frigobar e câmara fria.'}];
+  return [{text:pick(st,'oos',['Esse aí eu não consigo ajudar 😅 Aqui a gente cuida só de geladeira, freezer, frigobar, câmara fria e ar-condicionado.','Putz, esse é fora da nossa área 😅 Trabalhamos com geladeira, freezer, frigobar, câmara fria e ar-condicionado.'])},{text:'Se tiver algum desses precisando de atenção, é só falar!'}];
+}
+
+// --------------------------------------------------------- agendamento
+function missing(st){
+  if(!st.equips.length)return 'equip';
+  if(!st.sintomas.length&&!st.svc&&!st.problemText&&!st.askedProblem)return 'problem';
+  if(!st.local||st.local.tipo==='fora')return 'local';
+  if(!st.when||!whenText(st.when)||whenProblem(st.when))return 'when';
+  if(!st.sintomas.length&&!st.svc&&!st.problemText&&st.askedProblem&&!st.askedProblem2)return 'problem';
+  if(!st.nome&&!st.nameDeclined&&!st.askedName)return 'name';
+  return null;
+}
+function problemLabel(st){
+  const a=[];st.sintomas.filter(k=>k!=='safety'||true).forEach(k=>a.push(SYM_LABEL[k]));
+  if(st.svc&&!(st.svc==='conserto'&&a.length))a.push(SVC_LABEL[st.svc]);
+  if(!a.length&&st.problemText)a.push(st.problemText);
+  return a.length>1?a.slice(0,-1).join(', ')+' e '+a[a.length-1]:a.join('');
+}
+function summary(st,head){
+  const lines=[head];
+  lines.push('• Equipamento: '+eqList(st)+(st.qty?' ('+st.qty+' unidades)':'')+(st.comercial?' (comercial)':''));
+  const p=problemLabel(st);if(p)lines.push('• Motivo: '+p);
+  if(st.marca)lines.push('• Marca: '+BRANDS[st.marca]);
+  lines.push('• Local: '+st.local.nome+(st.local.tipo==='incerto'?' (a equipe confirma a cobertura)':''));
+  lines.push('• Preferência: '+whenText(st.when));
+  if(st.urgent)lines.push('• Prioridade: urgente 🚨');
+  return lines.join('\n');
+}
+function askNext(st,ctx){
+  const m=missing(st);const out=[];
+  if(!m)return complete(st,ctx);
+  st.pending=m;
+  const e=prim(st);
+  if(m==='equip'){
+    const amb=st.sintomas.length&&!st.symWaitDone;
+    if(st.sintomas.length){st.symWait=true;out.push({text:pick(st,'qeq1',['Esse problema é na geladeira, no freezer ou no ar-condicionado?','Só pra eu entender: é na geladeira, no freezer ou no ar-condicionado?']),chips:['Geladeira','Freezer','Ar-condicionado']})}
+    else if(st.svc&&['limpeza','instalacao','desinstalacao'].includes(st.svc))out.push({text:'Esse serviço é pro ar-condicionado ou pra geladeira/freezer?',chips:['Ar-condicionado','Geladeira','Freezer']});
+    else out.push({text:pick(st,'qeq',['Vamos lá! Qual é o equipamento: geladeira, freezer ou ar-condicionado?','Pra começar: é geladeira, freezer, ar-condicionado ou outro equipamento de refrigeração?']),chips:['Geladeira','Freezer','Ar-condicionado','Câmara fria']});
+  }else if(m==='problem'){
+    if(st.askedProblem)st.askedProblem2=true;st.askedProblem=true;
+    if(fam(st)==='ac')out.push({text:pick(st,'qpa',['E o que você precisa no ar-condicionado: limpeza, instalação, manutenção ou ele está com algum defeito?','O ar é pra limpeza, instalação, manutenção, ou está com algum problema?']),chips:['Limpeza','Instalação','Manutenção','Não gela','Pinga água']});
+    else out.push({text:pick(st,'qpf',['E o que está acontecendo com '+eqArt(e)+'?','Me conta rapidinho: qual é o problema com '+eqArt(e)+'?']),chips:['Não gela','Pinga água','Faz barulho','Não liga','Cheiro ruim']});
+  }else if(m==='local'){
+    const lead=st.local&&st.local.tipo==='fora'?'':'';
+    out.push({text:pick(st,'qloc',['Em qual bairro ou cidade você está? 📍','Me passa o bairro (ou a cidade) pra eu confirmar o atendimento aí.','Qual é o seu bairro ou cidade?'])});
+  }else if(m==='when'){
+    const prob=st.when?whenProblem(st.when):null;
+    if(prob){
+      const isSun=/domingo|feriado/.test(st.when.dia||'');
+      out.push({text:'Entendi! Só que '+prob+' 😅 Consigo anotar '+(isSun?'segunda cedo ou sábado de manhã':'outro dia ou período dentro desse horário')+'. O que fica bom pra você?',chips:['Segunda de manhã','Sábado de manhã','Amanhã à tarde']});
+      st.when=null;
+    }else if(st.urgent){
+      out.push({text:'Como é urgente, peço prioridade pra equipe 🚨 Pode ser hoje? Me diz o melhor período.',chips:['Hoje de manhã','Hoje à tarde','O quanto antes']});
+    }else out.push({text:pick(st,'qwhen',['Qual dia e período ficam melhores pra visita? Atendemos seg a sex, 8h às 18h, e sábado até 12h.','Que dia e horário você prefere pra visita técnica? (seg a sex 8h–18h, sáb 8h–12h)','Pra quando você quer a visita? Pode ser algo como "amanhã à tarde" 😉']),chips:['Amanhã de manhã','Amanhã à tarde','Sábado de manhã']});
+  }else if(m==='name'){
+    st.askedName=true;
+    out.push({text:pick(st,'qname',['Por último, como posso te chamar? 😊','E pra deixar no seu nome: qual é o seu nome?','Como você se chama? Assim a equipe já te chama pelo nome.'])});
+  }
+  return out;
+}
+function complete(st,ctx){
+  st.booking=false;st.booked=true;st.pending=null;st.offer=null;
+  const head=st.rescheduled?(st.rescheduled=false,'Remarcado'+N(st)+'! ✅ Ficou assim:'):pick(st,'done',['Pronto'+N(st)+'! ✅ Deixei a visita pré-agendada:','Fechado'+N(st)+'! ✅ Anotei tudo:','Perfeito'+N(st)+'! ✅ Ficou assim:']);
+  return [{text:summary(st,head)},{text:pick(st,'done2',['A equipe confirma o horário certinho por aqui, tá? O técnico avalia, passa o orçamento antes de começar e só faz o serviço com a sua aprovação 👍','Em breve alguém da equipe confirma o horário com você por aqui. Na visita, o técnico avalia e passa o orçamento antes de qualquer serviço 🙂']),chips:['Mudar algum dado','Quanto custa?']}];
+}
+function offerBook(st,kind){
+  st.offer='book';st.lastOfferTurn=st.turn;
+  const v={
+    sym:['Quer que eu já deixe uma visita pré-agendada pra avaliar isso?','Se quiser, eu agendo um técnico pra dar uma olhada. É rapidinho 😉','Posso marcar uma visita pra avaliar? O técnico passa o orçamento antes de começar.'],
+    gen:['Quer que eu agende uma visita técnica?','Se fizer sentido, já deixo uma visita pré-agendada pra você 😊','Posso agendar uma visita pra você, se quiser.']
+  }[kind||'gen'];
+  return {text:pick(st,'offer'+kind,v),chips:['Quero agendar uma visita','Tenho outra dúvida']};
+}
+
+// ======================================================== principal
+const SYS_HANDOFF='Atendimento transferido para a equipe (demonstração)';
+const MENU_CHIPS=['Meu ar não gela','Minha geladeira não gela','Quanto custa a visita?','Vocês atendem meu bairro?','Quero agendar uma visita'];
+const INFO_IDS=['price','hours','area','warranty','payment','discount','invoice','duration','parts','contact','address','howworks','brands','services'];
+
+function finish(st,out,ids){
+  out=out.filter(b=>b&&(b.text||b.sys));
+  // limita a 4 balões
+  while(out.filter(b=>!b.sys).length>4){const i=out.findIndex((b,k)=>!b.sys&&out[k+1]&&!out[k+1].sys&&k>=1);if(i<0)break;out[i]={text:out[i].text+'\n\n'+out[i+1].text,chips:out[i+1].chips};out.splice(i+1,1)}
+  st.sent=st.sent||{};
+  const before=out.length;
+  out=out.filter(b=>{if(!b.text||b.sys||b.text.length<70||/^⚠️|[?]$|•|Ficou assim|Anotei tudo|pré-agendada/.test(b.text)){return true}const k=b.text.slice(0,60);if(st.sent[k]){return false}st.sent[k]=1;return true});
+  if(before>0&&!out.length)out=[{text:pick(st,'dup',['Foi isso que te falei acima 😊 Se quiser, explico melhor ou tiro outra dúvida.','Como comentei, é isso aí 😉 Quer que eu detalhe mais alguma coisa?'])}];
+  let ch=null;for(const b of out){if(b.chips)ch=b.chips;delete b.chips}
+  const last=out.map((b,i)=>b.sys?-1:i).filter(i=>i>=0).pop();
+  if(ch&&last!==undefined)out[last].chips=ch;
+  st.lastIntents=ids||[];
+  return out;
+}
+function handoffBubbles(st,lead){
+  const out=[];
+  if(lead)out.push({text:lead});
+  const known=[];if(st.equips.length)known.push(eqList(st));const p=problemLabel(st);if(p)known.push(p);if(st.local)known.push(st.local.nome);if(st.when&&whenText(st.when))known.push(whenText(st.when));
+  if(known.length>1)out.push({text:'Já deixei anotado pra equipe o que você me contou ('+known.join(', ')+'), assim ninguém precisa perguntar tudo de novo 😉'});
+  out.push({sys:SYS_HANDOFF});
+  st.handoff=true;st.offer=null;
+  return out;
+}
+function startBooking(st){
+  if(st.booked){ // novo agendamento: mantém só o nome
+    st.booked=false;st.equips=[];st.sintomas=[];st.svc=null;st.problemText=null;st.local=null;st.when=null;st.askedProblem=false;st.comercial=false;st.urgent=false;st.marca=null;st.saidSym={};
+  }
+  st.booking=true;st.offer=null;
+}
+function shortReply(st,k){
+  const out=[];
+  if((k.isYes||k.isAck)&&st.pending&&st.pending!=='name'){st.emptyN=(st.emptyN||0)+1;if(st.emptyN>=2){st.emptyN=0;return [{text:'Acho que me perdi 😅 Me responde só a pergunta anterior (por exemplo, o nome do bairro), ou se preferir eu chamo alguém da equipe.',chips:['Chamar a equipe']}]}}else st.emptyN=0;
+  if(k.isNo){
+    if(st.pending==='name'){st.nameDeclined=true;st.pending=null;out.push({text:'Sem problema, seguimos sem o nome 😊'});if(st.booking)out.push(...askNext(st));return out}
+    if(st.pending==='problem'){st.askedProblem=true;st.pending=null;out.push({text:'Tudo bem! A equipe avalia isso na visita.'});if(st.booking)out.push(...askNext(st));return out}
+    if(st.offer==='book'||st.offer==='human'){st.offer=null;return [{text:pick(st,'nobook',['Tranquilo! 😊 Se mudar de ideia é só me chamar, e se tiver mais alguma dúvida, pode mandar.','Sem problema'+N(st)+'! Qualquer coisa, é só chamar por aqui 😉','Ok! Fico por aqui se precisar de mais alguma coisa 🙂'])}]}
+    if(st.booking&&st.pending){st.booking=false;st.pending=null;return [{text:'Sem problema, deixei o agendamento em espera. Se quiser retomar é só me avisar, e posso tirar qualquer dúvida enquanto isso 😉'}]}
+    return [{text:pick(st,'nonone',['Tudo certo! Se precisar de algo, é só chamar 😊','Perfeito'+N(st)+'! Qualquer coisa, estou por aqui 🙂'])}];
+  }
+  if(k.isYes){
+    if(st.offer==='book'){startBooking(st);out.push({text:pick(st,'yb',['Perfeito! 😊','Ótimo!','Combinado!','Boa!'])});out.push(...askNext(st));return out}
+    if(st.offer==='human'){return handoffBubbles(st,'Claro! Vou chamar alguém da equipe pra te ajudar 🙌')}
+    if(st.pending){out.push({text:st.pending==='name'?'Ótimo! Então me diz o seu nome 😊':'Perfeito! 😊 Só preciso dessa informação pra seguir:'});if(st.pending!=='name')st.askedName=st.askedName;out.push(...(st.pending==='name'?[]:askNext(st)));return out}
+    if(st.booked)return [{text:'Combinado'+N(st)+'! 👍'}];
+    return [{text:'Perfeito! 😊 Me conta: qual é o equipamento e o que está acontecendo?',chips:MENU_CHIPS.slice(0,2).concat(['Quero agendar uma visita'])}];
+  }
+  if(st.handoff&&(k.isAck||k.isYes)&&!st.booking)return [{text:pick(st,'hoack',['Perfeito'+N(st)+'! A equipe já foi avisada e responde por aqui assim que possível 🙌 Se quiser adiantar, pode me contar mais detalhes.','Combinado'+N(st)+'! Já avisei a equipe 🙌 Enquanto isso, se tiver alguma dúvida rápida, pode perguntar.'])}];
+  if(k.isLaugh)return [{text:pick(st,'laugh',['😄 Fico feliz! Posso ajudar em mais alguma coisa?','kkk 😄 Alguma dúvida que eu possa tirar?'])}];
+  // ack
+  if(st.booked)return [{text:pick(st,'ackb',['Combinado'+N(st)+'! A equipe confirma o horário por aqui 👍','Show'+N(st)+'! Qualquer novidade a gente avisa por aqui 😉'])}];
+  if(st.pending){out.push({text:pick(st,'ackp',['Beleza 🙂','Certo!','Anotado 😊'])});out.push(...askNext(st));return out}
+  if(st.offer==='book')return [{text:pick(st,'acko',['Se quiser, já deixo a visita agendada: é só me dizer o equipamento e o bairro 😉','Quando quiser agendar, me avisa e eu cuido de tudo por aqui 🙂']),chips:['Quero agendar uma visita']}];
+  return [{text:pick(st,'ackn',['👍 Qualquer dúvida, é só chamar!','Certo! Se precisar de mais alguma coisa, estou por aqui 🙂'])}];
 }
 
 function answer(raw,st){
-  st=st||newState();st.turns++;
+  st=st||newState();st.turn++;
+  raw=String(raw||'').trim().slice(0,400);
+  const low=raw.toLowerCase();
   const t=norm(raw);
-  const eq=detectEquip(t);
-  if(eq.length&&st.mode!=='agendado'){st.equip=eq.slice()}
-  if(isComercial(t))st.comercial=true;
-  const loc=localInfo(t);if(loc)st.local=loc;
+  const X=extract(t,low,st);
+  let ids=detect(t,low,X,st);
+  if(X.local&&X.local.tipo==='incerto'&&ids.length&&!/\b(moro|fico|sou d[eo]|bairro|cidade|fica)\b/.test(t))X.local=null;
+  if(st.pending==='name'&&X.name&&t.split(' ').length<=3&&!/\?/.test(raw)){ids=[];X.eqs=[];X.sympt=[];X.svc=[];X.marca=null;X.local=null;X.when=null;X.urgent=false;}
+  const flat=t.replace(/ ?[?!] ?/g,' ').trim();
+  const emoji=!t.replace(/[?!]/g,'').trim();
+  const k={isYes:YESRE.test(flat),isNo:NORE.test(flat),isAck:ACKRE.test(flat)||(emoji&&/[👍🙏👌😊❤😀😃🤝]/.test(raw)),isLaugh:LAUGHRE.test(low.replace(/\s/g,''))};
+  if(/^[?!. ]+$/.test(raw)&&raw&&(st.offer==='human'||st.fails>=3))return finish(st,[{text:'Quer que eu chame alguém da equipe pra te ajudar? 🙌',chips:['Chamar a equipe','Tentar de novo']}],['short']);
+  if(/^[?!. ]+$/.test(raw)&&raw)return finish(st,[{text:'Oi? 😊 Pode mandar sua dúvida ou me contar o que está acontecendo.',chips:MENU_CHIPS.slice(0,3)}],['short']);
+  const noContent=!ids.length&&!X.eqs.length&&!X.sympt.length&&!X.svc.length&&!X.local&&!X.when&&!X.name&&!X.marca&&!X.problemText;
+  if(noContent&&(k.isYes||k.isNo||k.isAck||k.isLaugh||emoji)){st.fails=0;st.pending=st.pending;return finish(st,shortReply(st,k),['short']);}
+  if(!raw)return [];
 
-  // scores
-  const matched=INTENTS.filter(i=>has(t,i.re)).sort((a,b)=>b.w-a.w);
-  let top=matched[0]?matched[0].id:null;
-  if(top==='regiao'&&has(t,/\b(sabado|domingo|feriado|noite|fim de semana)\b/)&&!loc)top='horario';
-  if(top==='regiao'&&has(t,/marca|brastemp|consul|electrolux|samsung|\blg\b|midea|gree|daikin|fujitsu|carrier|elgin|philco|panasonic|springer|tcl|agratto|komeco/))top='marcas';
-  if(!top&&loc)top='regiao';
-  if(top==='emergencia'&&!has(t,/urgent|urgenc|emergenc|socorro|hoje|agora|ja\b|estragou (tudo|os alimentos|a comida|a mercadoria)|perdendo|derretendo/))top='problema';
+  const pendPrev=st.pending;st.pending=null;
+  const out=[];const parts=[];const acks=[];let noFollow=false;
+  const infoOnly=ids.some(i=>INFO_IDS.includes(i))&&!ids.includes('book')&&!ids.includes('resched');
+  const symWaitPrev=st.symWait;
+  const oldLocal=st.local,oldWhen=st.when,oldEq=st.equips.slice(),oldNome=st.nome;
 
+  // ---- compromete dados (slots)
+  const additive=X.eqs.length&&st.equips.length&&/\b(tambem|alem disso|alem da|alem do|e mais|e o tambem|e a tambem)\b/.test(t)&&!X.cue&&!X.eqs.every(e=>st.equips.includes(e));
+  const commitEq=X.eqs.length&&(X.cue||!st.equips.length||pendPrev==='equip'||X.sympt.length||ids.includes('book')||(!infoOnly&&!ids.length));
+  if(additive){st.equips=st.equips.concat(X.eqs.filter(e=>!st.equips.includes(e))).slice(0,3);acks.push('Anotei também '+eqArt(X.eqs[0])+' ✅');}
+  else if(commitEq){const prevE=st.equips.join();st.equips=X.eqs.slice(0,2);if(oldEq.length&&prevE!==st.equips.join()&&(X.cue||pendPrev!=='equip'))acks.push(pick(st,'aeq',['Beleza, troquei pra '+eqList(st)+' ✅','Certo, então é '+eqArt(st.equips[0])+' ✅']));}
+  const isCorr=X.cue;
+  if(X.sympt.length){st.sintomas=X.sympt.slice();}
+  if(X.svc.length&&!ids.includes('oos')){if(X.cue&&st.svc&&X.svc[0]!==st.svc)acks.push('Beleza, então é '+SVC_LABEL[X.svc[0]]+' ✅');st.svc=X.svc[0];}
+  if(X.marca)st.marca=X.marca;
+  if(X.qty)st.qty=X.qty;
+  if(X.comercial)st.comercial=true;
+  if(X.urgent||X.sympt.includes('safety'))st.urgent=true;
+  if(X.problemText)st.problemText=X.problemText;
+  if(X.name&&X.name!==st.nome){const first=!st.nome;st.nome=X.name;if(first)acks.push(ids.includes('greeting')?'Prazer, '+X.name.split(' ')[0]+'! 😊':pick(st,'aname',['Prazer, '+X.name.split(' ')[0]+'! 😊','Anotei seu nome, '+X.name.split(' ')[0]+' 😊','Valeu, '+X.name.split(' ')[0]+'! 😊']))}
+  const commitLoc=X.local&&!(ids.includes('area')&&oldLocal&&oldLocal.tipo!=='fora'&&!X.cue&&pendPrev!=='local'&&X.local.nome!==oldLocal.nome);
+  if(commitLoc)st.local=X.local;
+  const commitWhen=X.when&&!(infoOnly&&!st.booking&&pendPrev!=='when'&&!st.booked);
+  if(commitWhen){st.when=Object.assign({},(pendPrev==='when'||st.booking||st.booked)&&st.when&&!whenProblem(st.when)?st.when:{},X.when);}
 
-  // sim/não curtos em resposta a uma oferta de agendamento
-  const curto=t.replace(/[?!. ]+$/,'');
-  if(!top&&st.offered&&/^(sim|pode|pode sim|quero|quero sim|claro|isso|ok|vamos|bora|por favor|sim por favor|pode ser)$/.test(curto))top='agendar';
+  if(pendPrev==='problem'&&X.problemText&&!ids.includes('book')&&!st.booking&&!st.booked&&!X.sympt.length&&!X.svc.length&&!ids.some(i=>INFO_IDS.includes(i))){startBooking(st);parts.push({text:st.urgent?pick(st,'urgp',['Entendi, vou tratar como prioridade 🚨','Poxa, imagino a pressão. Vou pedir prioridade pra equipe 🚨']):pick(st,'okp',['Entendi, anotei aqui 🙏','Certo, obrigada por explicar 🙏','Anotado! Vamos resolver isso 👍'])});}
+  // ---- pedido de 'vir agora' etc. depois de já agendado
+  if(ids.includes('book')&&st.booked&&!ids.includes('resched')&&!X.eqs.length&&!X.svc.length&&!X.sympt.length&&!/\b(outra|outro|mais um|mais uma|novo|nova|segunda visita|de novo)\b/.test(t)){
+    ids=ids.filter(i=>i!=='book');
+    const urg=X.urgent||(X.when&&/quanto antes|hoje/.test(X.when.dia||''));
+    if(urg)st.urgent=true;
+    parts.push({text:urg?'Reforcei a urgência com a equipe 🚨 Eles confirmam por aqui o horário mais próximo possível.':'Seu agendamento já está pré-marcado ✅ A equipe confirma o horário por aqui. Se quiser mudar algo (dia, local...), é só me dizer.'});
+    noFollow=true;
+  }
+  // ---- booking trigger
+  if(ids.includes('book')&&!ids.includes('resched')){startBooking(st);if(X.when&&X.when.dia==='hoje'&&!st.urgent)acks.push('Pra hoje a gente tenta encaixar conforme a agenda 😉')}
+  if(!ids.length&&X.when&&!st.booked&&!st.booking&&!X.local&&!X.eqs.length&&!X.sympt.length){startBooking(st)}
+  if(!st.booked&&!st.booking&&((X.sympt.length||X.svc.length||st.sintomas.length)&&[X.local,X.when,X.name].filter(Boolean).length>=2||((X.sympt.length||st.sintomas.length)&&X.when&&/\b(preciso|ate (segunda|terca|quarta|quinta|sexta|sabado|amanha))\b/.test(t))))startBooking(st);
+  if(ids.includes('resched')){
+    if(st.booked){st.booked=false;st.booking=true;st.rescheduled=true;if(!commitWhen)st.when=null;}
+    else startBooking(st);
+  }
+  if(X.urgent&&(X.sympt.length||st.sintomas.length)&&!st.booked&&!st.booking){st.offer='book'}
 
-  // pedido explícito de novo agendamento depois de um já anotado: recomeça a coleta
-  const newReq=top==='agendar'&&st.mode==='agendado';
-  if(newReq){st.equip=[];st.local=null;st.quando=null;st.comercial=false;st.mode=null;st.equipTries=0;
-    for(const e of eq)if(!st.equip.includes(e))st.equip.push(e);
-    if(isComercial(t))st.comercial=true;if(loc)st.local=loc;}
+  const NS=(X.name&&X.name!==oldNome)?'':N(st);
+  // ---- social (prefixo)
+  let social='';
+  const gr=ids.includes('greeting')?(/\bbom dia\b|\bbdia\b/.test(t)?'Bom dia':/\bboa tarde\b/.test(t)?'Boa tarde':/\bboa noite\b/.test(t)?'Boa noite':null):null;
+  if(ids.includes('greeting')){
+    social=st.greeted?pick(st,'gr2',['Oi de novo'+NS+' 😄','Opa'+NS+'! Tô por aqui.']):(gr?gr+NS+'! ':pick(st,'gr',['Oi'+NS+'! ','Olá'+NS+'! ','Opa'+NS+'! ']))+(ids.includes('howareyou')?'Tudo ótimo por aqui, obrigada! 😊':pick(st,'gr3',['','Tudo bem? 😊']));
+    if(!st.greeted&&ids.includes('howareyou'))social=(gr?gr+NS+'! ':'Oi'+NS+'! ')+'Tudo ótimo por aqui, obrigada por perguntar 😊';
+    st.greeted=true;
+  }else if(ids.includes('howareyou'))social='Tudo ótimo por aqui, obrigada por perguntar! 😊';
+  if(ids.includes('thanks'))social=(social?social+' ':'')+pick(st,'thx',['Imagina'+NS+'! 😊','Por nada'+NS+'! 🙂','Eu que agradeço'+NS+'! 😊']);
+  if(ids.includes('bye'))social=(social?social+' ':'')+pick(st,'bye',['Até mais'+NS+'! 👋 Qualquer coisa, é só chamar.','Tchau'+NS+'! Qualquer novidade, é só mandar mensagem 👋']);
 
-  const w=detectWhen(raw,t);
-  const INFO=['preco','garantia','marcas','horario','pagamento','servicos','regiao'];
-  let out;
-  if(['humano','reclamacao'].includes(top)){st.pending=null;out=intentReply(top,st,t);}
-  else if(st.pending){
-    const parallel=top&&INFO.includes(top)&&!(st.pending==='equip'&&(eq.length||loc))&&!(st.pending==='local'&&loc)&&!(st.pending==='quando'&&(w||loc));
-    if(parallel){out=intentReply(top,st,t);out.push(R(retomada(st)));}
+  let handoff=false,offerKind=null,askedEq=false;
+
+  // ---- segurança
+  if(X.sympt.includes('safety')){
+    const e=X.eqs[0]||prim(st);
+    st.safetySaid++;
+    if(st.safetySaid>=2){parts.push({text:'⚠️ Se tem fumaça, faísca ou cheiro forte de queimado: desarma o disjuntor agora (se for seguro), se afasta do aparelho e, se aparecer fogo, liga 193 (Bombeiros).'});parts.push(...handoffBubbles(st,'Vou chamar a equipe agora pra tratar isso como prioridade máxima 🚨'));handoff=true;noFollow=true;}
     else{
-      // coleta de dados do agendamento
-      if(w&&!st.quando)st.quando=w;
-      if(st.pending==='equip'&&!eq.length){
-        st.equipTries=(st.equipTries||0)+1;
-        if(/maquina de lavar|lavadora|micro[- ]?ondas|fogao|secadora|lava[- ]loucas|lava e seca|tv\b|televis/.test(t))st.equipUnknown=true;
-        if(st.equipTries>=2)st.equip=['a confirmar na visita'];
-      }
-      if(st.pending==='local'&&!loc){
-        const m=t.match(/\b(?:bairro|em|no|na)\s+([a-z ]{3,30})$/);
-        if(m&&!w)st.local={tipo:'incerto',nome:title(m[1].trim())};
-        else if(t.split(' ').length<=4&&/^[a-z ]+$/.test(t)&&!top&&!w)st.local={tipo:'incerto',nome:title(t)};
-      }
-      if(st.pending==='local'&&st.local&&st.local.tipo==='incerto'&&!st.quando){
-        st.pending='quando';
-        out=[R('Obrigado! Vou confirmar com a equipe se atendemos '+st.local.nome+'. Enquanto isso: qual dia e período ficam melhores pra visita?',['Amanhã de manhã','Amanhã à tarde'])];
-      }else{
-        if(st.pending==='quando'&&!st.quando&&!top&&!eq.length&&!loc&&t.length>0&&t.length<60&&!/^(sim|nao|ok)$/.test(curto))st.quando=String(raw).trim();
-        out=respostaAgendar(st,t);
-      }
+    parts.push({text:'⚠️ Por segurança: desliga '+(e?eqArt(e):'o equipamento')+' da tomada (ou desarma o disjuntor) e não usa até o técnico avaliar. Cheiro de queimado, faísca ou choque não dá pra arriscar. Se aparecer fogo, liga 193.'});
+    parts.push({text:'Vou tratar como prioridade 🚨'});
+    if(!st.booked&&!st.booking)startBooking(st);}
+  }
+  // ---- intenções de controle
+  for(const id of ids){
+    if(id==='rude'){parts.push({text:pick(st,'rude',['Sinto muito se não ajudei como você esperava 🙏 Quer me contar de outro jeito, ou prefere que eu chame alguém da equipe?','Desculpa pelo transtorno 🙏 Vamos tentar de novo: me conta o que você precisa, ou eu chamo alguém da equipe se preferir.']),chips:['Chamar a equipe']});st.offer='human';noFollow=true;}
+    if(id==='complaint'){parts.push(...handoffBubbles(st,'Sinto muito por isso, de verdade 🙏 Isso não é o padrão que a gente quer entregar. Vou chamar agora alguém da equipe pra cuidar do seu caso pessoalmente.'));handoff=true;noFollow=true;}
+    if(id==='human'&&!handoff&&st.handoff){parts.push({text:pick(st,'hum2',['A equipe já foi avisada e vai te responder por aqui o quanto antes 🙌','Já avisei a equipe 🙌 Eles respondem por aqui assim que possível.'])});handoff=true;noFollow=true;}
+    if(id==='human'&&!handoff){parts.push(...handoffBubbles(st,pick(st,'hum',['Claro! Vou chamar alguém da equipe pra continuar com você por aqui 🙌','Sem problema'+N(st)+'! Vou avisar a equipe agora pra te atender 🙌','Pode deixar! Estou chamando uma pessoa da equipe pra falar com você 🙌'])));handoff=true;noFollow=true;}
+    if(id==='status'&&!handoff){parts.push(...handoffBubbles(st,'Eu não consigo ver o andamento do chamado por aqui, mas vou pedir pra alguém da equipe te responder agora com a posição 👍'));handoff=true;noFollow=true;}
+    if(id==='cancel'){
+      if(st.booked||st.booking){st.booked=false;st.booking=false;st.pending=null;parts.push({text:'Tudo bem'+N(st)+'! Cancelei o agendamento por aqui ✅ Se precisar de novo, é só chamar.'});}
+      else parts.push({text:'Sem problema! Está tudo certo, nada ficou pendente por aqui 🙂'});
+      noFollow=true;st.booking=false;
     }
   }
-  else if(top==='menu')out=[R('Claro! Sobre o que você quer saber? 😊',CHIPS_MENU)];
-  else if(st.mode==='agendado'&&!top&&w){st.quando=w;out=[R('Anotado, vou passar a nova preferência ('+w+') pra equipe confirmar com você por aqui 👍')];}
-  else{
-    if(!top&&eq.length)top='problema';
-    if(!top){
-      st.fallback++;
-      out=st.fallback>=2?[R('Pra não te passar informação errada, vou chamar um atendente da equipe pra continuar com você por aqui 👤',null)]:[R('Desculpa, não entendi muito bem 😅 Posso te ajudar com preços, horários, região atendida, agendamento de visita, garantia e marcas. Sobre o que você quer saber?',CHIPS_MENU)];
+  const ctrl=handoff||ids.includes('cancel')||ids.includes('rude');
+
+  // ---- sintoma
+  const symKinds=X.sympt.length?X.sympt:(symWaitPrev&&st.equips.length?st.sintomas:[]);
+  const infoCount=ids.filter(i=>INFO_IDS.includes(i)).length;
+  if(symKinds.length&&!ctrl){
+    const e=X.eqs[0]||prim(st);
+    if(!e){
+      if(!X.sympt.includes('safety')){
+        st.symWait=true;st.pending='equip';askedEq=true;
+        parts.push({text:pick(st,'symq',['Entendi 😕 Esse problema é na geladeira, no freezer ou no ar-condicionado?','Poxa, que chato 😕 Me diz: é na geladeira, no freezer ou no ar-condicionado?']),chips:['Geladeira','Freezer','Ar-condicionado']});
+      }
     }else{
-      if(w&&!st.quando&&top==='agendar')st.quando=w;
-      out=top==='agendar'?respostaAgendar(st,t):intentReply(top,st,t);
+      st.symWait=false;
+      if((X.urgent||st.urgent)&&!X.sympt.includes('safety')&&!st.booking&&!st.booked){startBooking(st);parts.push({text:pick(st,'urgs',['Entendi que é urgente 🚨 Vou pedir prioridade pra equipe.','Urgente anotado 🚨 Vou pedir prioridade pra equipe.'])});}
+      const sp=symptomParts(st,symKinds,e,infoCount>0||(st.booking&&!missing(st)),X);
+      parts.push(...sp);
+      if(!(st.pending==='problem')&&!st.booking)offerKind='sym';
     }
   }
-  st.offered=out.some(r=>/agend(e|ar) uma visita|agendar a visita técnica\?/i.test(r.text)||(r.chips||[]).some(c=>/agendar uma visita/i.test(c)));
-  if(st.mode==='agendado')st.offered=false;
-  return out;
-}
-function retomada(st){
-  if(st.pending==='equip')return 'Voltando ao agendamento: é geladeira, freezer ou ar-condicionado?';
-  if(st.pending==='local')return 'Voltando ao agendamento: em qual bairro ou cidade fica o equipamento?';
-  return 'Voltando ao agendamento: qual dia e período ficam melhores pra visita?';
-}
-function intentReply(id,st,t){
-  switch(id){
-    case 'humano':return [R('Claro! 👤 Vou chamar um atendente da equipe pra continuar com você por aqui. Enquanto isso, pode ir me contando o que precisa.')];
-    case 'reclamacao':return [R('Sinto muito por isso 😕 Vou chamar agora um atendente da equipe pra cuidar do seu caso pessoalmente por aqui.')];
-    case 'emergencia':{
-      st.pending=equipTxt(st)?(st.local?'quando':'local'):'equip';
-      const onde=st.local?'':' Qual é o seu bairro?';
-      return [R('Entendi, vou tratar como prioridade! 🚨\nEm emergências, como geladeira ou freezer que parou de gelar, a equipe tenta encaixar a visita o quanto antes.'+onde+' Um atendente da equipe vai confirmar o horário com você por aqui.',['Falar com um atendente'])];
+  // ---- informações (na ordem em que foram perguntadas)
+  if(!ctrl)for(const id of ids){
+    switch(id){
+      case 'price':parts.push(...priceParts(st,X,t));if(st.pending!=='problem'&&!offerKind)offerKind='gen';break;
+      case 'hours':parts.push(...hoursParts(st,X,t));offerKind=offerKind||'gen';break;
+      case 'area':{const L0=X.local||st.local;const LL=X.locals||[];const a=(LL.length>1)?[{text:(LL.filter(x=>x.tipo==='dentro').length?'Atendemos '+LL.filter(x=>x.tipo==='dentro').map(x=>x.nome).join(', ').replace(/, ([^,]*)$/,' e $1')+' ✅ ':'')+(LL.filter(x=>x.tipo==='fora').length?(LL.filter(x=>x.tipo==='dentro').length?'Já ':'')+LL.filter(x=>x.tipo==='fora').map(x=>x.nome).join(', ').replace(/, ([^,]*)$/,' e $1')+' fica fora da nossa área 😕':'')}]:(/\b(longe|distante|perto)\b/.test(t)&&L0&&L0.tipo!=='fora')?[{text:'Distância não costuma ser problema: atendemos toda Curitiba e região metropolitana 😉 Se for um ponto muito afastado, a equipe avisa antes de confirmar.'}]:areaParts(st,X);parts.push(...a);const L=X.local||st.local;if(L&&L.tipo==='fora'){st.lastFora=true;st.local=oldLocal&&oldLocal.tipo!=='fora'?oldLocal:null;if(st.booking){st.booking=false;st.offer='human';parts.push({text:'Se quiser, posso pedir pra equipe ver se tem alguma alternativa pra você 😉',chips:['Chamar a equipe','Tenho outra dúvida']});noFollow=true}}else if(L)offerKind=offerKind||'gen';break;}
+      case 'warranty':parts.push({text:'Todo serviço tem garantia ✅ Como exemplo desta demo: 90 dias para mão de obra e para peças trocadas.'},{text:'Se o mesmo problema voltar nesse prazo, a gente volta pra avaliar sem custo.'});offerKind=offerKind||'gen';break;
+      case 'payment':parts.push({text:/\bboleto\b/.test(t)?'Boleto a gente só faz para empresas, combinado na hora do orçamento. No dia a dia: Pix, cartão (crédito parcelado ou débito) e dinheiro 💳':/\b(\d{1,2} ?x|vezes|dez vezes|seis vezes|em quantas)\b/.test(t)?'Dá pra parcelar no cartão de crédito sim 💳 No exemplo desta demo, em até 6x (a equipe confirma as condições na hora do orçamento).':pick(st,'pay',['Aceitamos Pix, cartão de crédito (parcelado), débito e dinheiro 💳','Dá pra pagar no Pix, no cartão (crédito parcelado ou débito) ou em dinheiro 💳'])+' O pagamento é feito depois que o serviço está pronto e você aprova, sem adiantamento.'});offerKind=offerKind||'gen';break;
+      case 'discount':parts.push({text:'Condições especiais, como pagamento no Pix ou contrato de manutenção para empresas, a equipe avalia na hora do orçamento 😉'});offerKind=offerKind||'gen';break;
+      case 'invoice':parts.push({text:'Emitimos nota fiscal sim 👍 É só avisar o CPF ou CNPJ na hora do agendamento.'});break;
+      case 'duration':
+        if(/\b(chegar|chega|chegam|vir|vem|vim)\b/.test(t))parts.push({text:'O prazo de chegada a equipe confirma assim que o agendamento está feito. Em urgência a gente tenta encaixar no mesmo dia 🚨'});
+        else if(/\b(hoje|mesmo dia|ainda hoje)\b/.test(t))parts.push({text:'Em urgências a gente tenta encaixar no mesmo dia, mas depende da agenda 😉 A equipe confirma o horário assim que você agendar.'});
+        else parts.push({text:'A visita costuma levar de 40 minutos a 1h30 😊 Se precisar de uma peça que não temos na hora, o técnico já informa o prazo antes de ir embora.'});
+        offerKind=offerKind||'gen';break;
+      case 'parts':parts.push({text:'Usamos peças originais ou equivalentes de boa procedência, e quem leva é o técnico: você não precisa comprar nada por conta própria 😉 Ele mostra as opções e você aprova antes de trocar qualquer coisa. Se for uma peça rara, ele avisa o prazo.'});break;
+      case 'contact':parts.push({text:'O canal mais rápido é aqui mesmo, no WhatsApp 😊 Se preferir telefone, é só pedir que a equipe te liga. (contatos fictícios desta demo)'});break;
+      case 'address':parts.push({text:'A gente atende em domicílio: o técnico vai até você, então não precisa levar nada 😉 Só em casos raros o equipamento vai pra oficina, e aí a equipe combina tudo antes.'});offerKind=offerKind||'gen';break;
+      case 'howworks':parts.push({text:'É simples:\n1) você me conta o problema e marca a visita;\n2) o técnico vai até você, avalia e passa o orçamento na hora;\n3) aprovando, ele faz o serviço (geralmente no mesmo dia) e você paga depois, com garantia.'});offerKind=offerKind||'gen';break;
+      case 'brands':parts.push(...brandsParts(st,X));offerKind=offerKind||'gen';break;
+      case 'services':parts.push(...servicesParts(st,X));offerKind=offerKind||'gen';break;
+      case 'commercial':parts.push({text:'Atendemos residencial e comercial ✅ Para empresas, restaurantes, mercados e condomínios a equipe também monta condições de manutenção preventiva (a combinar).'});offerKind=offerKind||'gen';break;
+      case 'advice':{const e=prim(st);const ks=st.sintomas.filter(k=>k!=='safety');
+        if(e&&ks.length&&SYMTXT[EQ[e].fam][ks[0]]){parts.push({text:SYMTXT[EQ[e].fam][ks[0]].t.replace(/^Enquanto isso, /,'').replace(/^./,m=>m.toUpperCase())+' Fora isso, o melhor é o técnico avaliar na visita pra não piorar 😉'});offerKind=offerKind||'sym'}
+        else parts.push({text:'Me conta qual é o equipamento e o que está acontecendo, que eu te passo o que dá pra fazer por conta própria enquanto o técnico não chega 🙂',chips:['Geladeira','Freezer','Ar-condicionado']});break;}
+      case 'exception':parts.push({text:'Entendo, e agradeço o interesse! 🙏 Mas por enquanto a gente não atende fora de Curitiba e região metropolitana, nem com taxa de deslocamento, porque não conseguimos garantir o padrão de atendimento e a garantia.'},{text:'Se quiser, posso pedir pra equipe ver se conhece alguém de confiança na sua região 😉',chips:['Chamar a equipe','Tenho outra dúvida']});st.offer='human';noFollow=true;break;
+      case 'contract':parts.push({text:'Dá pra fechar contrato de manutenção preventiva sim ✅ Mensal, trimestral ou semestral, conforme o equipamento e o uso (comércios, escritórios, condomínios...). O valor depende da quantidade de equipamentos, então a equipe monta uma proposta sob medida (valores de exemplo nesta demo).'});offerKind=offerKind||'gen';break;
+      case 'slow':parts.push({text:pick(st,'slow',['Poxa, desculpa a demora 🙏 Agora estou aqui e respondo na hora. Me conta o que você precisa que eu já resolvo, ou chamo alguém da equipe se preferir.','Sinto muito pela demora 🙏 Vamos resolver agora: me conta o que está acontecendo, ou peço pra alguém da equipe assumir.']),chips:['Chamar a equipe']});st.offer='human';noFollow=true;break;
+      case 'cause':parts.push({text:pick(st,'cause',['Pode ser sim 😉 É uma das possibilidades mais comuns nesse tipo de problema, mas só o técnico consegue confirmar com certeza na visita (chutar sem olhar pode sair mais caro).','Pode ser! Entra na lista de causas prováveis, só que a confirmação vem na avaliação do técnico, com o equipamento aberto 🙂'])});offerKind=offerKind||'sym';break;
+      case 'danger':{const kk=(X.sympt.length?X.sympt:st.sintomas);const bad=kk.some(k=>['safety','turnsoff','smell'].includes(k));parts.push({text:bad?'Se tem cheiro de queimado, faísca, choque ou o disjuntor desarma, não vale arriscar: desliga da tomada e espera o técnico. Se não tem nada disso, em geral o risco é baixo, mas o problema pode piorar com o tempo.':'Na maioria dos casos não é perigoso, mas o problema pode piorar e sair mais caro se esperar muito. Se aparecer cheiro de queimado, faísca ou choque, desliga da tomada na hora 🙏'});offerKind=offerKind||'sym';break;}
+      case 'english':parts.push({text:'Hi! 👋 I\'m Nina, I work in Portuguese here, but we fix fridges, freezers and air conditioners in Curitiba. Could you tell me what\'s going on, in Portuguese if possible? 😊'});break;
+      case 'company':parts.push({text:'Aqui é a '+EMPRESA+' ❄️ (empresa fictícia criada só para esta demonstração).'});break;
+      case 'sales':parts.push({text:'A gente não vende equipamentos novos 😅 Nosso trabalho é conserto, instalação, limpeza e manutenção (e as peças são trocadas durante o serviço). Se quiser, posso ajudar com a instalação do aparelho que você comprar!'});offerKind=offerKind||'gen';break;
+      case 'nofechar':parts.push({text:'Sem problema nenhum 😊 Se você não aprovar o orçamento, paga só a visita técnica (diagnóstico a partir de R$ 90, valor de exemplo). Sem pressão e sem surpresa.'});offerKind=offerKind||'gen';break;
+      case 'diff':parts.push({text:'Boa pergunta! A limpeza tira poeira e sujeira visível dos filtros e da parte externa; a higienização é mais completa: desmonta a evaporadora e o dreno e elimina fungos e bactérias (aquele cheiro de mofo). Pra quem tem alergia ou usa muito o ar, vale a higienização 😉'});offerKind=offerKind||'gen';break;
+      case 'phone':parts.push({text:'Anotei seu número ✅ A equipe usa esse telefone se precisar retornar. (contatos fictícios nesta demo)'});if(!st.booking)offerKind=offerKind||'gen';break;
+      case 'trust':{let tx;if(/uniforme|identificad|cracha/.test(t))tx='Vai sim: o técnico chega uniformizado e identificado, e você pode confirmar o nome dele com a gente antes da visita 👷';else if(/estragar|danificar|quebrar/.test(t))tx='Se algo for danificado por causa do serviço, a empresa assume o reparo (regra da demo). E o técnico só mexe no que for combinado, depois da sua aprovação 🙏';else tx='Entendo a cautela, e é bom perguntar mesmo 🙏 Por aqui: você só paga depois do serviço pronto e aprovado (nunca adiantado), o orçamento é combinado antes de qualquer coisa e o técnico vai identificado. (Empresa fictícia desta demo.)';parts.push({text:tx});offerKind=offerKind||'gen';break;}
+      case 'expensive':parts.push({text:'Entendo, comparar é justo 🙏 O diagnóstico (exemplo: R$ 90) cobre a avaliação completa e é abatido se você fechar o serviço, então só pesa de verdade se você não aprovar. Pode pedir o orçamento fechado, comparar com calma e decidir sem compromisso 😉'});offerKind=offerKind||'gen';break;
+      case 'worth':parts.push({text:'Boa pergunta! Depende do defeito, da idade e do preço da peça. Regra prática: se o conserto custa até uns 50% de um aparelho novo equivalente, costuma compensar 👍 Na visita o técnico dá uma opinião sincera, e se não compensar você paga só o diagnóstico (exemplo: R$ 90).'});offerKind=offerKind||'gen';break;
+      case 'inverter':parts.push({text:'Em geral o inverter gasta bem menos energia, é mais silencioso e mantém a temperatura mais estável; o convencional é mais barato na compra. Pra quarto pequeno usado todo dia, o inverter costuma compensar 😉 A gente instala os dois tipos.'});offerKind=offerKind||'gen';break;
+      case 'used':parts.push({text:'Consertamos sim, nova ou usada ✅ Em aparelho usado o técnico avalia o estado primeiro e te diz com sinceridade se compensa.'});offerKind=offerKind||'gen';break;
+      case 'help':parts.push({text:'Claro, vou te ajudar! 😊 Me conta: qual é o equipamento e o que está acontecendo?',chips:['Meu ar não gela','Minha geladeira não gela','Quero agendar uma visita']});break;
+      case 'confirm':if(st.booked)parts.push({text:'Sim, está pré-agendado ✅ A equipe confirma o horário exato por aqui. Se precisar mudar algo, é só falar.'});else if(st.booking){parts.push({text:'Quase lá! Só faltam alguns dados pra eu deixar tudo pré-agendado 😊'})}else parts.push({text:'Ainda não tem nada agendado. Se quiser, é rapidinho: me conta o equipamento e o bairro 😉',chips:['Quero agendar uma visita']});break;
+      case 'whois':parts.push({text:'Sou a '+BOT+', assistente virtual da '+EMPRESA+' 😊 Respondo na hora, tiro dúvidas, faço o pré-agendamento e, quando precisa, chamo alguém da equipe.'});break;
+      case 'robot':parts.push({text:'Sou uma assistente virtual 🤖 Respondo na hora e organizo o seu pedido, mas se você preferir falar com uma pessoa da equipe, é só pedir que eu chamo.',chips:['Falar com a equipe']});break;
+      case 'joke':parts.push({text:JOKES[(st.turn+st.seed)%JOKES.length]},{text:'Agora, falando sério: posso ajudar com algum equipamento?'});break;
+      case 'oos':parts.push(...oosParts(st,t));break;
+      case 'jobs':parts.push({text:'Obrigada pelo interesse! 😊 Vagas e parcerias são tratadas direto pela equipe. Se quiser, deixa seu nome e uma forma de contato que eu aviso por aqui (demo).'});break;
+      case 'chitchat':parts.push({text:pick(st,'chit',['Essa eu não sei te responder 😅 Mas de geladeira e ar-condicionado eu entendo bem!','Hehe, fugiu um pouco do meu assunto 😄 Mas se tiver algum equipamento com problema, estou aqui.'])});break;
     }
-    case 'preco':{
-      const e=equipTxt(st);
-      let s='O valor depende do equipamento, da marca e do problema 😊 Por isso o técnico faz a visita, avalia e passa o orçamento na hora, antes de qualquer serviço.\n';
-      if(e==='ar-condicionado')s+='Como exemplo, a limpeza/higienização de ar-condicionado split começa a partir de R$ 150, e a instalação a partir de R$ 350.\n';
-      else if(e)s+='Como exemplo, o conserto de '+e+' começa a partir de R$ 180, dependendo do defeito e das peças.\n';
-      else s+='Como exemplo, a limpeza de ar-condicionado split começa a partir de R$ 150 e o conserto de geladeira a partir de R$ 180.\n';
-      s+='(Valores de exemplo desta demonstração.) Quer que eu agende uma visita técnica?';
-      return [R(s,['Quero agendar uma visita','Quais formas de pagamento?'])];
-    }
-    case 'regiao':{
-      if(st.local&&st.local.tipo==='fora')return [R('Poxa, '+st.local.nome+' fica fora da nossa área 😕 Atendemos Curitiba e toda a região metropolitana (São José dos Pinhais, Pinhais, Colombo, Araucária, Fazenda Rio Grande, Campo Largo e outras).',['Quero agendar uma visita'])];
-      if(st.local)return [R('Sim! Atendemos '+st.local.nome+' ✅ A '+EMPRESA+' atende Curitiba e toda a região metropolitana.\nQuer agendar uma visita técnica?',['Quero agendar uma visita','Quanto custa?'])];
-      return [R('Atendemos Curitiba e toda a região metropolitana, como São José dos Pinhais, Pinhais, Colombo, Araucária, Fazenda Rio Grande e Campo Largo 😊\nQual é o seu bairro ou cidade?',null)];
-    }
-    case 'garantia':return [R('Temos sim! ✅ Todo serviço tem garantia (como exemplo nesta demo, 90 dias para mão de obra e peças trocadas). Se algo voltar a dar problema nesse prazo, a gente volta pra verificar.\nPosso ajudar com mais alguma coisa?',CHIPS_POS)];
-    case 'marcas':return [R('Atendemos as principais marcas 😊\n• Geladeiras e freezers: Brastemp, Consul, Electrolux, Samsung, LG, Panasonic, entre outras\n• Ar-condicionado: Springer Midea, LG, Samsung, Daikin, Fujitsu, Gree, Elgin, Philco e outras\nQual é a marca do seu equipamento?',['Quero agendar uma visita','Quanto custa?'])];
-    case 'horario':return [R('Nosso horário de atendimento é:\n• Segunda a sexta: 8h às 18h\n• Sábado: 8h às 12h\n• Domingo e feriado: fechado (emergências sob consulta)\n\nPor aqui você pode deixar sua mensagem a qualquer hora que a gente responde 😊',['Quero agendar uma visita','Vocês atendem meu bairro?'])];
-    case 'pagamento':return [R('Aceitamos Pix, cartão de crédito (parcelado), cartão de débito e dinheiro 💳 O pagamento é feito depois do serviço. Emitimos nota fiscal, se precisar.\nPosso ajudar com mais alguma coisa?',CHIPS_POS)];
-    case 'servicos':return [R('Somos especialistas em conserto de geladeira e ar-condicionado residencial e comercial ❄️\n• Conserto de geladeira e freezer\n• Instalação e manutenção de ar-condicionado\n• Limpeza e higienização\n• Recarga de gás\n• Manutenção preventiva para empresas\n\nQual serviço você precisa?',['Quanto custa?','Quero agendar uma visita'])];
-    case 'problema':{
-      const e=equipTxt(st);
-      const plain=/^(freezer|frigobar)$/.test(t.replace(/[?!.]/g,'').trim());
-      st.pending=equipTxt(st)?(st.local?(st.quando?null:'quando'):'local'):'equip';
-      if(st.pending===null)return respostaAgendar(st,t);
-      return [R((plain?'Certo! 😊 ':'Poxa, sinto muito por isso 😕 ')+(e?'Podemos verificar '+prep(st).replace(/^d/,'')+e+'. ':'Podemos verificar o seu equipamento. ')+'O técnico vai até o local, faz o diagnóstico e passa o orçamento antes de qualquer serviço.\nQuer que eu agende uma visita técnica?'+(st.local&&st.local.tipo==='dentro'?' Atendemos '+st.local.nome+' ✅':''),['Quero agendar uma visita','Quanto custa?','Falar com um atendente'])];
-    }
-    case 'endereco':return [R('O atendimento é feito em domicílio: o técnico vai até você, em Curitiba e região metropolitana 😊 Não precisa trazer o equipamento. Quer agendar uma visita técnica?',['Quero agendar uma visita','Vocês atendem meu bairro?'])];
-    case 'despedida':return [R('Por nada! 😊 Se precisar de mais alguma coisa, é só chamar. A '+EMPRESA+' agradece o contato! ❄️')];
-    case 'saudacao':return [R('Oi! Tudo bem? 😊 Sou o atendente virtual da '+EMPRESA+'. Posso te ajudar com orçamento, agendamento de visita técnica, horários e região atendida. Como posso ajudar?',CHIPS_MENU)];
   }
-  return [R('Como posso ajudar?',CHIPS_MENU)];
+
+  if(X.local&&X.local.tipo==='fora'&&!ids.includes('area')&&!ctrl){
+    parts.push(...areaParts(st,X));st.lastFora=true;st.local=oldLocal&&oldLocal.tipo!=='fora'?oldLocal:null;offerKind=null;noFollow=true;
+    if(st.booking){st.booking=false}
+    parts.push({text:'Se quiser, posso pedir pra equipe ver se conhece alguém de confiança na sua região 😉',chips:['Chamar a equipe','Tenho outra dúvida']});st.offer='human';
+  }
+  if(!st.booking&&!ctrl&&!ids.includes('area')&&commitLoc&&X.local&&X.local.tipo==='dentro'&&parts.length&&(!oldLocal||oldLocal.nome!==X.local.nome)&&ids.length)acks.push('E sim, atendemos '+X.local.nome+' ✅');
+  // ---- só dados (sem intenção clara)
+  if(!parts.length&&!social&&!acks.length||(!parts.length&&!ids.length&&(X.eqs.length||X.svc.length||X.marca||X.name||X.local||X.urgent))){
+    if(X.urgent&&!X.eqs.length&&!X.sympt.length&&!X.svc.length&&!X.local&&!st.booking&&!st.booked){startBooking(st);parts.push({text:pick(st,'urg',['Entendi a urgência 🚨 Vou tratar como prioridade e pedir pra equipe encaixar o quanto antes.','Poxa, imagino a pressão 😕 Vou marcar como urgente pra equipe dar prioridade 🚨'])});}else
+    if(X.eqs.length&&!X.sympt.length&&!st.booking&&!X.svc.length&&!st.booked&&!X.local&&st.svc){
+      parts.push({text:'Perfeito, '+eqArt(X.eqs[0])+' ✅ Quer que eu já deixe a visita pré-agendada pra '+SVC_LABEL[st.svc].toLowerCase()+'?',chips:['Quero agendar uma visita','Tenho outra dúvida']});st.offer='book';st.lastOfferTurn=st.turn;
+    }else if(X.eqs.length&&!X.sympt.length&&!st.booking&&!X.svc.length&&!st.booked&&!X.local&&!st.svc){
+      const e=X.eqs[0];st.pending='problem';st.askedProblem=true;
+      parts.push({text:pick(st,'eqonly',[cap(eqArt(e))+', certo! O que está acontecendo com '+(e==='geladeira'||e==='camara'?'ela':'ele')+'? 🙂','Entendi, '+eqArt(e)+'. Qual é o problema, ou o que você precisa fazer?'])+(EQ[e].fam==='ac'?' (limpeza, instalação, manutenção, defeito...)':''),chips:EQ[e].fam==='ac'?['Não gela','Pinga água','Limpeza','Instalação']:['Não gela','Pinga água','Faz barulho','Não liga']});
+    }else if(X.local&&!X.eqs.length&&!st.booking&&!ids.length&&!st.booked){
+      parts.push(...areaParts(st,X));if(X.local.tipo==='fora'){st.local=null}else offerKind='gen';
+    }else if(X.svc.length&&!ids.length&&!st.booking&&!st.booked){
+      parts.push(...servicesParts(st,X));offerKind='gen';
+    }else if(X.marca&&!ids.length&&!st.booking){
+      if(st.sintomas.length||st.svc){parts.push({text:'Anotei: '+BRANDS[X.marca]+' ✅ O técnico já vai sabendo a marca.'});offerKind='sym';}
+      else parts.push({text:'Anotei: '+BRANDS[X.marca]+' ✅ O que está acontecendo, ou o que você precisa?'});
+    }else if(X.name&&!ids.length&&!st.booking&&!parts.length){
+      parts.push({text:pick(st,'nm',['Como posso te ajudar hoje? Pode ser um problema no equipamento, orçamento ou agendamento 🙂','Me conta o que você precisa: problema no equipamento, orçamento ou agendamento?']),chips:MENU_CHIPS});
+    }
+  }
+
+  // ---- apenas atualização após agendado
+  if(st.booked&&!st.booking&&!ctrl&&!ids.length&&!parts.length&&X.name&&!commitWhen&&!commitLoc&&!commitEq){parts.push({text:'Anotei seu nome no agendamento ✅'});acks.length=0}
+  else if(st.booked&&!st.booking&&!ctrl&&!ids.length&&!parts.length&&(commitWhen||commitLoc||commitEq)){
+    if(commitWhen&&whenProblem(st.when)){const pr=whenProblem(st.when);parts.push({text:'Entendi! Só que '+pr+' 😅 Prefere outro dia ou período?',chips:['Segunda de manhã','Sábado de manhã']});st.when=oldWhen;}
+    else parts.push({text:'Atualizei aqui ✅',chips:null},{text:summary(st,'Ficou assim:')});
+    noFollow=true;
+  }
+
+  if(st.handoff&&!st.booking&&!parts.length&&!ids.length&&X.sympt.length&&X.sympt.every(k=>k==='generic')&&!X.eqs.length){parts.push({text:'Anotei isso também 🙏 Já deixei registrado pra equipe, que vai tratar do seu caso com prioridade.'})}
+  // ---- desconhecido
+  const understood=X.urgent||parts.length||acks.length||social||handoff||ids.length||X.eqs.length||X.sympt.length||X.svc.length||X.local||X.when||X.name||X.marca||X.problemText;
+  if(!understood){
+    if(st.handoff&&!pendPrev){return finish(st,[{text:'Anotei 🙏 Já passei pra equipe, que responde por aqui assim que possível.'}],['unknown'])}
+    if(/\b(frost free|no frost|side by side|cycle defrost)\b/.test(t)){st.pending=pendPrev;return finish(st,[{text:'Anotei o modelo 👍 O técnico já confere antes de ir.'}].concat(pendPrev&&st.booking?askNext(st):[]),['model'])}
+    st.fails++;
+    st.pending=pendPrev;
+    const f=st.fails;
+    if(pendPrev&&f<3){
+      const q={equip:'Não consegui identificar o equipamento 🤔 É geladeira, freezer, ar-condicionado ou outro?',problem:'Hmm, não entendi bem 🤔 Pode me dizer em poucas palavras o que está acontecendo? (ex.: não gela, pinga água, faz barulho)',local:'Não consegui identificar o bairro 🤔 Pode escrever só o nome do bairro ou da cidade?',when:'Não entendi o dia 🤔 Pode ser algo como "amanhã à tarde" ou "sexta de manhã".',name:'Pode me dizer só o primeiro nome? 🙂'}[pendPrev];
+      if(pendPrev==='name'){st.pending=null;st.nameDeclined=true;parts.push({text:'Tudo bem, seguimos sem o nome 😊'});if(st.booking)parts.push(...askNext(st))}
+      else parts.push({text:q,chips:pendPrev==='equip'?['Geladeira','Freezer','Ar-condicionado']:pendPrev==='when'?['Amanhã de manhã','Amanhã à tarde','Sábado de manhã']:null});
+    }else if(f===1){
+      const e=prim(st);
+      parts.push({text:e?'Não peguei bem 🤔 Sobre '+eqArt(e)+': está com algum problema, ou você quer orçamento, limpeza ou instalação?':'Hmm, não peguei bem 🤔 Você quer saber de preço, agendar uma visita ou está com algum problema no equipamento? Pode me contar do seu jeito.',chips:MENU_CHIPS});
+    }else if(f===2){
+      parts.push({text:'Ainda não consegui entender 😅 Escolhe uma opção aqui embaixo ou escreve com outras palavras (ex.: "meu ar não gela").',chips:MENU_CHIPS});
+    }else if(f===3){
+      parts.push({text:'Desculpa, estou com dificuldade de entender 🙏 Quer que eu chame alguém da equipe pra te ajudar?',chips:['Chamar a equipe','Tentar de novo']});st.offer='human';
+    }else{parts.push(...handoffBubbles(st,'Vou chamar alguém da equipe pra te atender melhor, tá? 🙌'));}
+    return finish(st,parts,['unknown']);
+  }
+  st.fails=0;
+
+  // ---- monta resposta
+  const bubbles=[];
+  const first=(parts.find(p=>p.text)||{}).text;
+  // prefixo social
+  if(social){
+    if(parts.length&&!parts[0].sys&&!ids.every(i=>['thanks','bye','greeting','howareyou'].includes(i)&&false)&&(ids.includes('greeting')||ids.includes('howareyou'))&&parts[0].text&&parts[0].text.length<260)parts[0]={text:social+'\n'+parts[0].text,chips:parts[0].chips};
+    else bubbles.push({text:social});
+  }
+  bubbles.push(...parts);
+
+  const onlySocial=!parts.length&&!st.booking&&!st.booked&&!handoff;
+  if(onlySocial&&(ids.includes('greeting')||ids.includes('howareyou'))&&!ids.some(i=>['thanks','bye'].includes(i))){
+    const nm=acks.filter(a=>/^(Prazer|Anotei seu|Valeu, )/.test(a));
+    if(nm.length){acks.splice(acks.indexOf(nm[0]),1);const b=bubbles.pop();bubbles.push({text:(b?b.text.replace(/\s*$/,'')+' ':'')+nm[0].replace(/^Oi, /,'')});}
+    bubbles.push({text:pick(st,'howhelp',['Como posso te ajudar hoje? Pode ser um problema no equipamento, orçamento ou agendamento 🙂','Me conta o que você precisa: problema na geladeira/ar, orçamento ou agendamento?','No que eu posso ajudar? Geladeira, freezer, ar-condicionado... pode falar 😊']),chips:MENU_CHIPS});
+    return finish(st,bubbles,ids);
+  }
+  // acks (novos dados) entram antes da próxima pergunta
+  let follow=[];
+  const pendingNow=st.pending;
+  if(!noFollow&&!handoff&&st.booking&&!st.booked){
+    if(!pendingNow||pendingNow==='equip'&&!askedEq){
+      // acks de local aceito
+      const willDone=!missing(st);
+      if(!willDone&&commitLoc&&X.local&&X.local.tipo!=='fora'&&!ids.includes('area')&&(!oldLocal||oldLocal.nome!==X.local.nome)){
+        acks.push(X.local.tipo==='dentro'?pick(st,'aloc',['Atendemos '+X.local.nome+' sim ✅','Show, '+X.local.nome+' está na nossa área ✅','Anotei: '+X.local.nome+' ✅']):'Anotei '+X.local.nome+' ✅ A equipe confirma a cobertura aí.');
+      }
+      if(willDone)acks.length=0;
+      if(!willDone&&X.marca&&!ids.includes('brands')&&!acks.length)acks.push('Anotei: '+BRANDS[X.marca]+' ✅');
+      if(isCorr&&commitWhen&&oldWhen&&!acks.length)acks.push('Combinado, anotei '+whenText(st.when)+' ✅');
+      if(!acks.length&&commitWhen&&st.urgent&&st.when&&/quanto antes|hoje/.test(st.when.dia||''))acks.push('Vou pedir prioridade pra equipe encaixar o quanto antes 🚨');
+      if(!acks.length&&commitWhen&&!isCorr&&st.when&&whenText(st.when)&&!whenProblem(st.when)&&pendPrev==='when')acks.push(pick(st,'okw',['Anotado ✅','Beleza!','Combinado!']));
+      if(!acks.length&&commitLoc&&oldLocal&&!X.eqs.length&&false)acks.push('Ok!');
+      follow=askNext(st,{});
+      if(acks.length&&follow.length&&follow[0].text&&!follow[0].text.startsWith('Pronto')&&!follow[0].text.startsWith('Fechado')&&!follow[0].text.startsWith('Perfeito')){follow[0]={text:acks.join(' ')+' '+follow[0].text,chips:follow[0].chips};acks.length=0}
+      else if(acks.length&&follow.length){follow.unshift({text:acks.join(' ')});acks.length=0}
+    }
+  }else if(!noFollow&&!handoff&&!ctrl&&offerKind&&!st.booked&&!st.booking&&!pendingNow&&(st.turn-st.lastOfferTurn>=2)){
+    follow=[offerBook(st,offerKind)];
+  }else if(st.booked&&!noFollow&&!ctrl&&parts.length&&offerKind&&false){}
+  {const na=acks.filter(a=>/^(Prazer|Anotei seu nome|Valeu, )/.test(a)),oa=acks.filter(a=>!/^(Prazer|Anotei seu nome|Valeu, )/.test(a));
+   if(na.length){const idx=social&&bubbles.length&&bubbles[0].text&&bubbles[0].text.indexOf(social.slice(0,12))===0?1:0;bubbles.splice(idx,0,{text:na.join(' ')})}
+   if(oa.length){bubbles.push({text:oa.join(' ')})}}
+  bubbles.push(...follow);
+  return finish(st,bubbles,ids);
 }
+const GREETING=[
+  {text:'Oi! 👋 Aqui é a '+BOT+', assistente virtual da '+EMPRESA+'.'},
+  {text:'Cuido de geladeira, freezer e ar-condicionado, em casa ou no comércio, em Curitiba e região. Me conta: o que está acontecendo, ou como posso ajudar?',chips:MENU_CHIPS}
+];
 
 // ---- Interface do chat ----
 const $=id=>document.getElementById(id);
 const box=$('messages'),input=$('text'),presence=$('presence');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
-let st=newState(),queue=Promise.resolve(),busy=false;
+let st=newState(),queue=Promise.resolve(),epoch=0;
 $('clock').textContent=now();
 function scrollDown(){box.scrollTop=box.scrollHeight}
 function addBubble(side,text,sender){
   const d=document.createElement('div');d.className='bubble '+side;
-  d.innerHTML=(sender?'<span class="sender">Atendente virtual</span>':'')+esc(text)+'<span class="meta">'+now()+(side==='out'?'<svg class="checks" aria-label="Mensagem lida"><use href="#doublecheck"/></svg>':'')+'</span>';
+  d.innerHTML=(sender?'<span class="sender">'+esc(BOT)+' • atendente virtual</span>':'')+esc(text)+'<span class="meta">'+now()+(side==='out'?'<svg class="checks" aria-label="Mensagem lida"><use href="#doublecheck"/></svg>':'')+'</span>';
   box.appendChild(d);scrollDown();return d;
 }
+function addSys(text){const d=document.createElement('div');d.className='sys';d.textContent=text;box.appendChild(d);scrollDown()}
 function addChips(list){
   if(!list||!list.length)return;
   box.querySelectorAll('.chips').forEach(c=>c.remove());
@@ -300,15 +1041,22 @@ function addChips(list){
 }
 function showTyping(){const t=document.createElement('div');t.className='typing-bubble';t.setAttribute('aria-label','Digitando');t.innerHTML='<i></i><i></i><i></i>';box.appendChild(t);presence.textContent='digitando…';presence.classList.add('typing');scrollDown();return t}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const jit=n=>n*(0.85+Math.random()*0.3);
 function botSay(replies,firstSender){
+  const my=epoch;
   queue=queue.then(async()=>{
     for(let i=0;i<replies.length;i++){
+      if(my!==epoch)return;
+      const r=replies[i];
+      if(r.sys){await wait(jit(500));if(my!==epoch)return;addSys(r.sys);continue}
+      await wait(jit(i===0?600:300)); // "lendo" a mensagem
+      if(my!==epoch)return;
       const tb=showTyping();
-      const len=replies[i].text.length;
-      await wait(Math.min(1900,650+len*7));
+      await wait(Math.min(3200,jit(450+r.text.length*22)));
       tb.remove();presence.textContent='Atendente virtual • online';presence.classList.remove('typing');
-      addBubble('in',replies[i].text,firstSender&&i===0);
-      if(i===replies.length-1)addChips(replies[i].chips);
+      if(my!==epoch)return;
+      addBubble('in',r.text,firstSender&&i===0);
+      if(r.chips&&i===replies.length-1)addChips(r.chips);
     }
   });
   return queue;
@@ -318,17 +1066,18 @@ function send(text){
   box.querySelectorAll('.chips').forEach(c=>c.remove());
   addBubble('out',text);
   input.value='';
-  const replies=answer(text,st);
+  let replies=[];try{replies=answer(text,st)}catch(e){replies=[{text:'Desculpa, tive um probleminha aqui 😅 Pode repetir de outro jeito?'}]}
   botSay(replies,false);
 }
 $('composer').addEventListener('submit',e=>{e.preventDefault();send(input.value)});
 function start(){
-  st=newState();box.innerHTML='<div class="day">Hoje</div>';
-  const greet='Olá! 👋 Sou o atendente virtual da '+EMPRESA+', especialista em conserto de geladeira e ar-condicionado residencial e comercial em Curitiba e região metropolitana.\n\nPosso ajudar com orçamento, agendamento de visita técnica, horários e muito mais. Como posso ajudar?';
-  botSay([{text:greet,chips:CHIPS_MENU}],true);
+  epoch++;st=newState();box.innerHTML='<div class="day">Hoje</div>';
+  document.querySelectorAll('.typing-bubble').forEach(x=>x.remove());presence.textContent='Atendente virtual • online';presence.classList.remove('typing');
+  const g=GREETING.map(b=>Object.assign({},b));
+  botSay(g,true);
 }
 $('reset').addEventListener('click',()=>{queue=Promise.resolve();start();input.focus()});
-const tips=$('tips');CHIPS_MENU.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.addEventListener('click',()=>send(c));tips.appendChild(b)});
+const tips=$('tips');MENU_CHIPS.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.addEventListener('click',()=>send(c));tips.appendChild(b)});
 start();
 if(matchMedia('(min-width:901px)').matches)input.focus();
 window.demo={send,state:()=>st,reset:start};
